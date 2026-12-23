@@ -4,10 +4,12 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.pool import NullPool, QueuePool
 
 from app.agent.graph import ReceptionistAgentRunner, create_checkpointer
 from app.core.config import DEFAULT_DEMO_ADMIN_PASSWORD, DEFAULT_JWT_SECRET, Settings
 from app.db.session import (
+    build_engine,
     get_db,
     is_postgres_url,
     normalize_postgres_conninfo,
@@ -47,6 +49,7 @@ def test_database_url_normalization():
 def test_production_security_validation():
     strong_secret = "x" * 48
     strong_admin_password = "ProdHotelManager#2026!"
+    prod_pg_url = "postgresql://hotel:pass@db.example.com:5432/grand_horizon?sslmode=require"
 
     # Rejects default JWT secret in production
     with pytest.raises(ValidationError, match="JWT_SECRET_KEY"):
@@ -54,6 +57,7 @@ def test_production_security_validation():
             _env_file=None,
             app_env="production",
             debug=False,
+            database_url=prod_pg_url,
             jwt_secret_key=DEFAULT_JWT_SECRET,
             demo_admin_password=strong_admin_password,
             cors_origins="https://grand-horizon.vercel.app",
@@ -65,6 +69,7 @@ def test_production_security_validation():
             _env_file=None,
             app_env="production",
             debug=False,
+            database_url=prod_pg_url,
             jwt_secret_key="replace-with-a-long-random-secret-string",
             demo_admin_password=strong_admin_password,
             cors_origins="https://grand-horizon.vercel.app",
@@ -76,6 +81,7 @@ def test_production_security_validation():
             _env_file=None,
             app_env="production",
             debug=True,
+            database_url=prod_pg_url,
             jwt_secret_key=strong_secret,
             demo_admin_password=strong_admin_password,
             cors_origins="https://grand-horizon.vercel.app",
@@ -87,6 +93,7 @@ def test_production_security_validation():
             _env_file=None,
             app_env="production",
             debug=False,
+            database_url=prod_pg_url,
             jwt_secret_key=strong_secret,
             demo_admin_password=strong_admin_password,
             cors_origins="*",
@@ -98,6 +105,7 @@ def test_production_security_validation():
             _env_file=None,
             app_env="production",
             debug=False,
+            database_url=prod_pg_url,
             jwt_secret_key=strong_secret,
             demo_admin_password=DEFAULT_DEMO_ADMIN_PASSWORD,
             cors_origins="https://grand-horizon.vercel.app",
@@ -109,15 +117,30 @@ def test_production_security_validation():
             _env_file=None,
             app_env="production",
             debug=False,
+            database_url=prod_pg_url,
             jwt_secret_key=strong_secret,
             demo_admin_password="short",
             cors_origins="https://grand-horizon.vercel.app",
         )
 
+    # Rejects SQLite fallback, empty, and non-PostgreSQL DATABASE_URL in production
+    for bad_url in ("", "sqlite:///./data/grand_horizon.db", "mysql://user:pass@host/db", "not-a-url"):
+        with pytest.raises(ValidationError, match="DATABASE_URL"):
+            Settings(
+                _env_file=None,
+                app_env="production",
+                debug=False,
+                database_url=bad_url,
+                jwt_secret_key=strong_secret,
+                demo_admin_password=strong_admin_password,
+                cors_origins="https://grand-horizon.vercel.app",
+            )
+
     # Defaults DEBUG=False safely in production and strips trailing slash on CORS origin
     prod = Settings(
         _env_file=None,
         app_env="production",
+        database_url=prod_pg_url,
         jwt_secret_key=strong_secret,
         demo_admin_password=strong_admin_password,
         cors_origins="https://grand-horizon.vercel.app/",
@@ -126,7 +149,7 @@ def test_production_security_validation():
     assert prod.is_production is True
     assert prod.cors_origin_list == ["https://grand-horizon.vercel.app"]
 
-    # Local dev continues to work with DEBUG=True and demo credentials
+    # Local dev continues to work with DEBUG=True, SQLite default, and demo credentials
     dev = Settings(_env_file=None, app_env="development")
     assert dev.debug is True
     assert dev.is_production is False
@@ -187,7 +210,7 @@ def test_sqlite_checkpointer_lifecycle(tmp_path: Path):
     close_fn()
 
 
-def test_postgres_checkpointer_configuration_without_live_db():
+def test_postgres_checkpointer_configuration_without_live_db(monkeypatch):
     cfg = Settings(
         _env_file=None,
         app_env="production",
@@ -199,6 +222,9 @@ def test_postgres_checkpointer_configuration_without_live_db():
     mock_pool = MagicMock()
     mock_saver = MagicMock()
 
+    # Persistent server mode (non-Vercel)
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("VERCEL_ENV", raising=False)
     with (
         patch("psycopg_pool.ConnectionPool", return_value=mock_pool) as pool_cls,
         patch("langgraph.checkpoint.postgres.PostgresSaver", return_value=mock_saver) as saver_cls,
@@ -209,11 +235,44 @@ def test_postgres_checkpointer_configuration_without_live_db():
     pool_cls.assert_called_once()
     call_kwargs = pool_cls.call_args.kwargs
     assert call_kwargs["conninfo"] == "postgresql://hotel:pass@db.example.com:5432/grand_horizon?sslmode=require"
+    assert call_kwargs["min_size"] == 1
+    assert call_kwargs["max_size"] == 5
     assert call_kwargs["kwargs"]["autocommit"] is True
     assert call_kwargs["kwargs"]["prepare_threshold"] == 0
     assert call_kwargs["open"] is True
     saver_cls.assert_called_once_with(mock_pool)
     mock_saver.setup.assert_called_once()
-
     close_fn()
     mock_pool.close.assert_called_once()
+
+    # Serverless mode (Vercel)
+    monkeypatch.setenv("VERCEL", "1")
+    mock_pool.reset_mock()
+    mock_saver.reset_mock()
+    with (
+        patch("psycopg_pool.ConnectionPool", return_value=mock_pool) as pool_cls,
+        patch("langgraph.checkpoint.postgres.PostgresSaver", return_value=mock_saver),
+    ):
+        create_checkpointer(cfg)
+    assert pool_cls.call_args.kwargs["min_size"] == 0
+    assert pool_cls.call_args.kwargs["max_size"] == 2
+    assert pool_cls.call_args.kwargs["kwargs"]["prepare_threshold"] == 0
+
+
+def test_sqlalchemy_engine_pooling_modes():
+    pg_url = "postgres://hotel:pass@db.example.com:5432/grand_horizon?sslmode=require"
+
+    serverless_eng = build_engine(pg_url, serverless=True)
+    try:
+        assert isinstance(serverless_eng.pool, NullPool)
+        assert serverless_eng.url.drivername == "postgresql+psycopg"
+    finally:
+        serverless_eng.dispose()
+
+    persistent_eng = build_engine(pg_url, serverless=False)
+    try:
+        assert isinstance(persistent_eng.pool, QueuePool)
+        assert persistent_eng.pool.size() == 5
+        assert persistent_eng.url.drivername == "postgresql+psycopg"
+    finally:
+        persistent_eng.dispose()

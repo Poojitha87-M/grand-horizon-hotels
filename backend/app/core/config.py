@@ -1,4 +1,5 @@
 from functools import lru_cache
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -112,12 +113,27 @@ class Settings(BaseSettings):
                     "DEMO_ADMIN_PASSWORD must be changed from the default demo password "
                     "and be at least 12 characters long when APP_ENV=production."
                 )
+            db_url = self.database_url.strip()
+            if not db_url or db_url.lower().startswith("sqlite"):
+                raise ValueError(
+                    "DATABASE_URL must be set to a PostgreSQL connection string "
+                    "when APP_ENV=production (SQLite fallback is disabled in production)."
+                )
+            if not db_url.lower().startswith(("postgres://", "postgresql://", "postgresql+")):
+                raise ValueError(
+                    "DATABASE_URL must be a valid PostgreSQL connection string "
+                    "(postgres:// or postgresql://) when APP_ENV=production."
+                )
 
         return self
 
     @property
     def is_production(self) -> bool:
         return self.app_env.strip().lower() == "production"
+
+    @property
+    def is_serverless(self) -> bool:
+        return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
     @property
     def cors_origin_list(self) -> list[str]:

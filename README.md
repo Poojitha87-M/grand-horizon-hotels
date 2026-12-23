@@ -173,11 +173,11 @@ cd backend
 uv run pytest -v
 ```
 
-The test suite verifies **30 automated tests**:
+The test suite verifies **31 automated tests**:
 - **5 INR formatting & migration tests** (`test_inr_pricing.py`): Indian numbering format (`₹6,500`, `₹12,000`, `₹1,25,000`), speech normalization to `"rupees"`, INR system prompt check, seed pricing/tax math, and idempotent legacy USD → INR migration preserving custom rates.
 - **5 tool tests** (`test_tools.py`): availability, INR pricing quotes, room details, facilities, dining, reservation creation/lookup, service tickets, human escalations, past-date rejection.
 - **5 API tests** (`test_api.py`): health/catalog, reservation lifecycle + admin confirmation, JWT auth enforcement + INR min/luxury pricing bounds (`₹1,000`–`₹5,00,000`), service/escalation workflow, honest `503` when LLM key is unconfigured.
-- **5 deployment & security tests** (`test_deployment.py`): PostgreSQL URL normalization, production validation (`DEBUG`, `JWT_SECRET_KEY`, `CORS_ORIGINS`, `DEMO_ADMIN_PASSWORD`), `503` health check on DB failure, SQLite checkpointer lifecycle, and `PostgresSaver` configuration.
+- **6 deployment & security tests** (`test_deployment.py`): PostgreSQL URL normalization, production validation (`DEBUG`, `JWT_SECRET_KEY`, `CORS_ORIGINS`, `DEMO_ADMIN_PASSWORD`, `DATABASE_URL`), `503` health check on DB failure, SQLite checkpointer lifecycle, `PostgresSaver` configuration (persistent vs serverless), and SQLAlchemy pooling modes (`NullPool` vs `QueuePool`).
 - **10 LangGraph scenario tests** (`test_agent_scenarios.py`):
   1. Guest asks about available rooms
   2. Guest asks for room pricing (INR + spoken `"rupees"`)
@@ -228,5 +228,5 @@ The test suite verifies **30 automated tests**:
 
 ## Verification Notes
 
-- Verified locally: INR SQLite migration (idempotent), 30/30 `pytest` tests passing, TypeScript + Vite production build, and live Alex pricing quotes in INR/rupees.
+- Verified locally: INR SQLite migration (idempotent), 31/31 `pytest` tests passing, TypeScript + Vite production build, and live Alex pricing quotes in INR/rupees.
 - Before final production cutover, smoke-test startup and a multi-turn Alex conversation against your live managed PostgreSQL database.

@@ -609,10 +609,12 @@ def create_checkpointer(settings: Settings) -> tuple[Any, Callable[[], None]]:
         from psycopg_pool import ConnectionPool
 
         conninfo = normalize_postgres_conninfo(settings.database_url)
+        min_size = 0 if settings.is_serverless else 1
+        max_size = 2 if settings.is_serverless else 5
         pool = ConnectionPool(
             conninfo=conninfo,
-            min_size=1,
-            max_size=10,
+            min_size=min_size,
+            max_size=max_size,
             kwargs={
                 "autocommit": True,
                 "prepare_threshold": 0,

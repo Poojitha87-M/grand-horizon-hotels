@@ -4,6 +4,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
@@ -42,23 +43,22 @@ def _ensure_sqlite_dir(database_url: str) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
 
 
-def build_engine(database_url: str | None = None) -> Engine:
-    raw_url = database_url or get_settings().database_url
+def build_engine(database_url: str | None = None, *, serverless: bool | None = None) -> Engine:
+    settings = get_settings()
+    raw_url = database_url or settings.database_url
     url = normalize_sqlalchemy_database_url(raw_url)
     _ensure_sqlite_dir(url)
 
-    connect_args = {}
-    if url.startswith("sqlite"):
-        connect_args = {"check_same_thread": False}
-
-    eng = create_engine(
-        url,
-        connect_args=connect_args,
-        pool_pre_ping=True,
-        future=True,
-    )
+    use_serverless = settings.is_serverless if serverless is None else serverless
 
     if url.startswith("sqlite"):
+        eng = create_engine(
+            url,
+            connect_args={"check_same_thread": False},
+            pool_pre_ping=True,
+            future=True,
+        )
+
         @event.listens_for(eng, "connect")
         def _set_sqlite_pragma(dbapi_connection, _connection_record):
             cursor = dbapi_connection.cursor()
@@ -66,7 +66,23 @@ def build_engine(database_url: str | None = None) -> Engine:
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
 
-    return eng
+        return eng
+
+    if use_serverless:
+        return create_engine(
+            url,
+            poolclass=NullPool,
+            future=True,
+        )
+
+    return create_engine(
+        url,
+        pool_size=5,
+        max_overflow=5,
+        pool_recycle=300,
+        pool_pre_ping=True,
+        future=True,
+    )
 
 
 engine = build_engine()
