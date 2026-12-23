@@ -137,7 +137,7 @@ Interactive OpenAPI documentation is available at:
 ### 2. Switching LLM Providers
 
 Change `LLM_PROVIDER` in `backend/.env` without modifying agent code:
-- `groq` (default, e.g. `llama-3.3-70b-versatile`)
+- `groq` (default, e.g. `openai/gpt-oss-120b`)
 - `openai` (install optional `providers` extra)
 - `google` (Gemini)
 - `anthropic` (Claude)
