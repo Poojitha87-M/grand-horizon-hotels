@@ -79,7 +79,7 @@ A single linear prompt-and-response call is fragile for real hotel workflows bec
 - Manage **rooms, base nightly rates, total inventory**, and **date-specific availability blocks / seasonal rate overrides** (changes propagate immediately to public pages and Alex's quotes).
 - Triage **guest-service requests** and **human escalations**.
 - Update **hotel facility hours and locations**.
-- Demo credentials (for local evaluation):
+- Demo credentials (**LOCAL DEMO ONLY** — not intended for production; override via environment variables before deploying):
   - **Email:** `admin@grandhorizon-demo.com`
   - **Password:** `HorizonDesk2026!`
 
