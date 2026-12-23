@@ -25,6 +25,10 @@ export default {
           secondary: "#544c42",
           muted: "#70675b",
         },
+        danger: {
+          DEFAULT: "#842d24",
+          soft: "#f4e4e2",
+        },
       },
       fontFamily: {
         serif: ['"Newsreader"', "Georgia", "serif"],

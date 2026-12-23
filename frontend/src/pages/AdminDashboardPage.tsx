@@ -13,6 +13,7 @@ import type {
   RoomBlock,
 } from "../types";
 import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/EmptyState";
 
 interface AdminDashboardPageProps {
   token: string;
@@ -212,27 +213,27 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-hairline-strong bg-cream-soft px-3 text-[13px] text-ink hover:bg-cream-deep"
+            className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-hairline-strong bg-cream-soft px-3 text-[13px] text-ink transition-colors duration-150 hover:bg-cream-deep"
           >
-            <RefreshCw size={14} strokeWidth={1.5} />
+            <RefreshCw size={16} strokeWidth={1.5} />
             Refresh
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-hairline-strong bg-cream-soft px-3 text-[13px] text-ink hover:bg-cream-deep"
+            className="inline-flex h-9 items-center gap-2 rounded-[8px] border border-hairline-strong bg-cream-soft px-3 text-[13px] text-ink transition-colors duration-150 hover:bg-cream-deep"
           >
-            <LogOut size={14} strokeWidth={1.5} />
+            <LogOut size={16} strokeWidth={1.5} />
             Sign out
           </button>
         </div>
       </div>
 
-      {/* Compact stat row — numbers only */}
+      {/* Compact stat row — numbers with quiet reference context */}
       {overview ? (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <div className="rounded-[12px] border border-hairline bg-cream-soft p-5">
@@ -240,11 +241,15 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             <p className="mt-2 font-mono text-[30px] font-medium leading-none text-brass-dark tabular-nums">
               {overview.pending_reservations}
             </p>
+            <p className="mt-2 text-[12px] text-ink-muted">Awaiting front desk review</p>
           </div>
           <div className="rounded-[12px] border border-hairline bg-cream-soft p-5">
             <p className="text-[12px] text-ink-muted">Confirmed bookings</p>
             <p className="mt-2 font-mono text-[30px] font-medium leading-none text-forest tabular-nums">
               {overview.confirmed_reservations}
+            </p>
+            <p className="mt-2 text-[12px] text-ink-muted tabular-nums">
+              Across {overview.total_inventory_units} total units
             </p>
           </div>
           <div className="rounded-[12px] border border-hairline bg-cream-soft p-5">
@@ -252,23 +257,25 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             <p className="mt-2 font-mono text-[30px] font-medium leading-none text-ink tabular-nums">
               {overview.open_service_requests}
             </p>
+            <p className="mt-2 text-[12px] text-ink-muted">Active guest requests</p>
           </div>
           <div className="rounded-[12px] border border-hairline bg-cream-soft p-5">
             <p className="text-[12px] text-ink-muted">Open escalations</p>
             <p className="mt-2 font-mono text-[30px] font-medium leading-none text-ink tabular-nums">
               {overview.open_escalations}
             </p>
+            <p className="mt-2 text-[12px] text-ink-muted">Duty manager queue</p>
           </div>
         </div>
       ) : null}
 
       {notice ? (
-        <div className="rounded-[8px] border border-forest/20 bg-forest-tint px-4 py-2.5 text-[13px] text-forest">
+        <div className="rounded-[8px] border border-forest/20 bg-forest-tint px-4 py-3 text-[13px] text-forest">
           {notice}
         </div>
       ) : null}
       {error ? (
-        <div className="rounded-[8px] border border-[#842d24]/25 bg-[#f4e4e2] px-4 py-2.5 text-[13px] text-[#842d24]">
+        <div className="rounded-[8px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger">
           {error}
         </div>
       ) : null}
@@ -289,7 +296,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             <span>{t.label}</span>
             {t.count !== undefined ? (
               <span
-                className={`font-mono text-[11px] tabular-nums ${
+                className={`font-mono text-[12px] tabular-nums ${
                   tab === t.key ? "text-cream/80" : "text-ink-muted"
                 }`}
               >
@@ -306,6 +313,12 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
 
       {/* Reservations tab */}
       {!loading && tab === "reservations" ? (
+        reservations.length === 0 ? (
+          <EmptyState
+            title="No reservations yet"
+            description="New guest reservation requests from the voice desk or room booking form will appear here."
+          />
+        ) : (
         <div className="overflow-x-auto rounded-[12px] border border-hairline bg-cream-soft">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -322,31 +335,31 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             <tbody className="divide-y divide-hairline text-[13px]">
               {reservations.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-4 py-3.5 font-mono text-[12px] text-ink whitespace-nowrap">
+                  <td className="px-4 py-4 font-mono text-[12px] text-ink whitespace-nowrap">
                     {r.confirmation_code}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4">
                     <p className="font-medium text-ink">{r.guest_name}</p>
                     <p className="text-[12px] text-ink-muted">{r.guest_email}</p>
                   </td>
-                  <td className="px-4 py-3.5 text-ink">{r.room_name}</td>
-                  <td className="px-4 py-3.5 font-mono text-[12px] text-ink-secondary whitespace-nowrap tabular-nums">
+                  <td className="px-4 py-4 text-ink">{r.room_name}</td>
+                  <td className="px-4 py-4 font-mono text-[12px] text-ink-secondary whitespace-nowrap tabular-nums">
                     {r.check_in} → {r.check_out}
                   </td>
-                  <td className="px-4 py-3.5 text-right font-mono text-ink tabular-nums">
+                  <td className="px-4 py-4 text-right font-mono text-ink tabular-nums">
                     {formatCurrency(r.total_usd)}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4">
                     <StatusBadge status={r.status} />
                   </td>
-                  <td className="px-4 py-3.5 text-right">
+                  <td className="px-4 py-4 text-right">
                     <select
                       aria-label={`Update status for ${r.confirmation_code}`}
                       value={r.status}
                       onChange={(e) =>
                         void handleReservationStatus(r.id, e.target.value as Reservation["status"])
                       }
-                      className="h-8 rounded-[6px] border border-hairline-strong bg-cream px-2 text-[12px] text-ink"
+                      className="h-9 rounded-[8px] border border-hairline-strong bg-cream px-2 text-[12px] text-ink"
                     >
                       <option value="pending_review">Pending review</option>
                       <option value="confirmed">Confirm</option>
@@ -359,6 +372,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             </tbody>
           </table>
         </div>
+        )
       ) : null}
 
       {/* Rooms & Pricing tab */}
@@ -383,14 +397,14 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                   };
                   return (
                     <tr key={room.id}>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-4">
                         <p className="font-medium text-ink">{room.name}</p>
-                        <p className="font-mono text-[11px] text-ink-muted">{room.slug}</p>
+                        <p className="font-mono text-[12px] text-ink-muted">{room.slug}</p>
                       </td>
-                      <td className="px-4 py-3.5 text-ink-secondary tabular-nums">
+                      <td className="px-4 py-4 text-ink-secondary tabular-nums">
                         {room.max_guests} guests · {room.size_sqm} sqm
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-4">
                         <input
                           type="number"
                           min={50}
@@ -402,10 +416,10 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                               [room.id]: { ...draft, rateUsd: e.target.value },
                             }))
                           }
-                          className="h-9 w-28 rounded-[6px] border border-hairline-strong bg-cream px-2.5 font-mono text-[13px] tabular-nums"
+                          className="h-9 w-28 rounded-[8px] border border-hairline-strong bg-cream px-3 font-mono text-[13px] tabular-nums"
                         />
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-4">
                         <input
                           type="number"
                           min={0}
@@ -417,14 +431,14 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                               [room.id]: { ...draft, units: e.target.value },
                             }))
                           }
-                          className="h-9 w-20 rounded-[6px] border border-hairline-strong bg-cream px-2.5 font-mono text-[13px] tabular-nums"
+                          className="h-9 w-20 rounded-[8px] border border-hairline-strong bg-cream px-3 font-mono text-[13px] tabular-nums"
                         />
                       </td>
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="px-4 py-4 text-right">
                         <button
                           type="button"
                           onClick={() => void handleSaveRoom(room.id)}
-                          className="h-8 rounded-[6px] bg-forest px-3 text-[12px] font-medium text-cream-soft hover:bg-forest-dark"
+                          className="h-9 rounded-[8px] bg-forest px-4 text-[12px] font-medium text-cream-soft transition-colors duration-150 hover:bg-forest-dark"
                         >
                           Save
                         </button>
@@ -449,14 +463,14 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
 
             <form
               onSubmit={handleUpsertBlock}
-              className="grid gap-3 md:grid-cols-[1.2fr_1fr_90px_120px_1.2fr_auto] items-end"
+              className="grid gap-3 md:grid-cols-[1.2fr_1fr_92px_124px_1.2fr_auto] items-end"
             >
               <div>
                 <label className="block text-[12px] text-ink-muted">Room</label>
                 <select
                   value={blockRoomId}
                   onChange={(e) => setBlockRoomId(Number(e.target.value))}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-hairline-strong bg-cream px-2 text-[13px]"
+                  className="mt-1 h-9 w-full rounded-[8px] border border-hairline-strong bg-cream px-2 text-[13px]"
                 >
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -472,7 +486,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                   required
                   value={blockDate}
                   onChange={(e) => setBlockDate(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-hairline-strong bg-cream px-2 font-mono text-[12px]"
+                  className="mt-1 h-9 w-full rounded-[8px] border border-hairline-strong bg-cream px-2 font-mono text-[12px]"
                 />
               </div>
               <div>
@@ -484,7 +498,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                   required
                   value={blockUnits}
                   onChange={(e) => setBlockUnits(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-hairline-strong bg-cream px-2 font-mono text-[13px]"
+                  className="mt-1 h-9 w-full rounded-[8px] border border-hairline-strong bg-cream px-2 font-mono text-[13px]"
                 />
               </div>
               <div>
@@ -495,7 +509,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                   placeholder="Optional"
                   value={blockRateUsd}
                   onChange={(e) => setBlockRateUsd(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-hairline-strong bg-cream px-2 font-mono text-[13px]"
+                  className="mt-1 h-9 w-full rounded-[8px] border border-hairline-strong bg-cream px-2 font-mono text-[13px]"
                 />
               </div>
               <div>
@@ -505,12 +519,12 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                   placeholder="Maintenance / event"
                   value={blockNote}
                   onChange={(e) => setBlockNote(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-[6px] border border-hairline-strong bg-cream px-2 text-[13px]"
+                  className="mt-1 h-9 w-full rounded-[8px] border border-hairline-strong bg-cream px-3 text-[13px]"
                 />
               </div>
               <button
                 type="submit"
-                className="h-9 rounded-[6px] bg-forest px-4 text-[12px] font-medium text-cream-soft hover:bg-forest-dark"
+                className="h-9 rounded-[8px] bg-forest px-4 text-[12px] font-medium text-cream-soft transition-colors duration-150 hover:bg-forest-dark"
               >
                 Apply
               </button>
@@ -536,10 +550,10 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                     <button
                       type="button"
                       onClick={() => void handleDeleteBlock(b.id)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-ink-muted hover:text-[#842d24]"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-ink-muted transition-colors duration-150 hover:text-danger"
                       aria-label={`Remove block ${b.id}`}
                     >
-                      <Trash2 size={14} strokeWidth={1.5} />
+                      <Trash2 size={16} strokeWidth={1.5} />
                     </button>
                   </div>
                 ))}
@@ -551,6 +565,12 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
 
       {/* Guest Services tab */}
       {!loading && tab === "services" ? (
+        services.length === 0 ? (
+          <EmptyState
+            title="No guest service tickets"
+            description="Room service, housekeeping, maintenance, and transport tickets will appear here once submitted."
+          />
+        ) : (
         <div className="overflow-x-auto rounded-[12px] border border-hairline bg-cream-soft">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -567,29 +587,29 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             <tbody className="divide-y divide-hairline text-[13px]">
               {services.map((s) => (
                 <tr key={s.id} className="align-top">
-                  <td className="px-4 py-3.5 font-mono text-[12px] whitespace-nowrap">
+                  <td className="px-4 py-4 font-mono text-[12px] whitespace-nowrap">
                     {s.ticket_code}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4">
                     <p className="font-mono font-medium text-ink">Room {s.room_number}</p>
                     <p className="text-[12px] text-ink-muted">{s.guest_name}</p>
                   </td>
-                  <td className="px-4 py-3.5 text-ink-secondary">{labelFromSlug(s.category)}</td>
-                  <td className="px-4 py-3.5 text-ink max-w-sm">{s.details}</td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4 text-ink-secondary">{labelFromSlug(s.category)}</td>
+                  <td className="px-4 py-4 text-ink max-w-sm">{s.details}</td>
+                  <td className="px-4 py-4">
                     <StatusBadge status={s.priority} />
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-4">
                     <StatusBadge status={s.status} />
                   </td>
-                  <td className="px-4 py-3.5 text-right">
+                  <td className="px-4 py-4 text-right">
                     <select
                       aria-label={`Update ticket ${s.ticket_code}`}
                       value={s.status}
                       onChange={(e) =>
                         void handleServiceStatus(s.id, e.target.value as GuestServiceRequest["status"])
                       }
-                      className="h-8 rounded-[6px] border border-hairline-strong bg-cream px-2 text-[12px]"
+                      className="h-9 rounded-[8px] border border-hairline-strong bg-cream px-2 text-[12px]"
                     >
                       <option value="open">Open</option>
                       <option value="in_progress">In progress</option>
@@ -602,23 +622,30 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             </tbody>
           </table>
         </div>
+        )
       ) : null}
 
       {/* Human Escalations tab */}
       {!loading && tab === "escalations" ? (
+        escalations.length === 0 ? (
+          <EmptyState
+            title="No open escalations"
+            description="Requests escalated to the duty manager or human receptionist appear here."
+          />
+        ) : (
         <div className="space-y-3">
           {escalations.map((esc) => (
             <div
               key={esc.id}
-              className="rounded-[12px] border border-hairline bg-cream-soft p-5 flex flex-wrap items-start justify-between gap-4"
+              className="flex flex-wrap items-start justify-between gap-4 rounded-[12px] border border-hairline border-l-2 border-l-brass bg-cream-soft p-5"
             >
-              <div className="space-y-1.5 max-w-2xl">
-                <div className="flex items-center gap-2.5">
+              <div className="max-w-2xl space-y-2">
+                <div className="flex items-center gap-3">
                   <span className="font-mono text-[12px] text-forest">{esc.escalation_code}</span>
                   <StatusBadge status={esc.status} />
                 </div>
                 <p className="font-medium text-ink">{esc.reason}</p>
-                <p className="text-[13px] text-ink-secondary leading-relaxed">{esc.summary}</p>
+                <p className="text-[13px] leading-relaxed text-ink-secondary">{esc.summary}</p>
                 <p className="text-[12px] text-ink-muted">
                   {esc.guest_name}
                   {esc.guest_contact ? ` · ${esc.guest_contact}` : ""} · Assigned to{" "}
@@ -631,7 +658,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                 onChange={(e) =>
                   void handleEscalationStatus(esc.id, e.target.value as EscalationTicket["status"])
                 }
-                className="h-9 rounded-[6px] border border-hairline-strong bg-cream px-2.5 text-[12px]"
+                className="h-9 rounded-[8px] border border-hairline-strong bg-cream px-3 text-[12px]"
               >
                 <option value="open">Open</option>
                 <option value="assigned">Assigned</option>
@@ -640,6 +667,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
             </div>
           ))}
         </div>
+        )
       ) : null}
 
       {/* Facilities tab */}
@@ -659,11 +687,11 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                 const draft = facEdits[fac.id] || { hours: fac.hours, location: fac.location };
                 return (
                   <tr key={fac.id}>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-4">
                       <p className="font-medium text-ink">{fac.name}</p>
                       <p className="text-[12px] text-ink-muted">{labelFromSlug(fac.category)}</p>
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-4">
                       <input
                         type="text"
                         value={draft.hours}
@@ -673,10 +701,10 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                             [fac.id]: { ...draft, hours: e.target.value },
                           }))
                         }
-                        className="h-9 w-full min-w-[220px] rounded-[6px] border border-hairline-strong bg-cream px-2.5 text-[13px]"
+                        className="h-9 w-full min-w-[220px] rounded-[8px] border border-hairline-strong bg-cream px-3 text-[13px]"
                       />
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-4">
                       <input
                         type="text"
                         value={draft.location}
@@ -686,14 +714,14 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                             [fac.id]: { ...draft, location: e.target.value },
                           }))
                         }
-                        className="h-9 w-full min-w-[180px] rounded-[6px] border border-hairline-strong bg-cream px-2.5 text-[13px]"
+                        className="h-9 w-full min-w-[180px] rounded-[8px] border border-hairline-strong bg-cream px-3 text-[13px]"
                       />
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-4 text-right">
                       <button
                         type="button"
                         onClick={() => void handleSaveFacility(fac.id)}
-                        className="h-8 rounded-[6px] bg-forest px-3 text-[12px] font-medium text-cream-soft hover:bg-forest-dark"
+                        className="h-9 rounded-[8px] bg-forest px-4 text-[12px] font-medium text-cream-soft transition-colors duration-150 hover:bg-forest-dark"
                       >
                         Save
                       </button>

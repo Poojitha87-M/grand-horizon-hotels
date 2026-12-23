@@ -39,3 +39,7 @@ export function createConversationId(): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `gh-${Date.now().toString(36)}-${rand}`;
 }
+
+export function pluralize(count: number, singular: string, plural?: string): string {
+  return count === 1 ? singular : plural || `${singular}s`;
+}

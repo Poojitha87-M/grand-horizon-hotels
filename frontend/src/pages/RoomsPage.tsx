@@ -54,8 +54,8 @@ export function RoomsPage() {
       <div className="max-w-2xl">
         <h1 className="font-serif text-[40px] leading-tight text-ink">Rooms &amp; availability</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-secondary">
-          Select travel dates to verify live suite availability and nightly pricing including
-          occupancy tax from the hotel database.
+          Select travel dates to verify current suite availability and nightly pricing including
+          occupancy tax.
         </p>
       </div>
 
@@ -105,12 +105,12 @@ export function RoomsPage() {
           disabled={checking}
           className="h-10 rounded-[8px] bg-forest px-5 text-[14px] font-medium text-cream-soft hover:bg-forest-dark disabled:opacity-60"
         >
-          {checking ? "Checking..." : "Check availability"}
+          {checking ? "Checking" : "Check availability"}
         </button>
       </form>
 
       {error ? (
-        <div className="rounded-[8px] border border-[#842d24]/25 bg-[#f4e4e2] px-4 py-3 text-[13px] text-[#842d24]">
+        <div className="rounded-[8px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger">
           {error}
         </div>
       ) : null}

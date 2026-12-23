@@ -66,12 +66,12 @@ export function StatusPage() {
           disabled={loading}
           className="h-10 rounded-[8px] bg-forest px-5 text-[14px] font-medium text-cream-soft hover:bg-forest-dark disabled:opacity-60"
         >
-          {loading ? "Checking..." : "Look up"}
+          {loading ? "Checking" : "Look up"}
         </button>
       </form>
 
       {error ? (
-        <div className="rounded-[8px] border border-[#842d24]/25 bg-[#f4e4e2] px-4 py-3 text-[13px] text-[#842d24]">
+        <div className="rounded-[8px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger">
           {error}
         </div>
       ) : null}

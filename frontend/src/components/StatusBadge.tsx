@@ -14,11 +14,11 @@ const STYLE_MAP: Record<string, string> = {
   in_progress: "bg-brass-soft text-brass-dark border-brass/30",
   assigned: "bg-brass-soft text-brass-dark border-brass/30",
   open: "bg-cream-deep text-ink-secondary border-hairline-strong",
-  escalated: "bg-[#f4e4e2] text-[#842d24] border-[#842d24]/20",
-  declined: "bg-[#f4e4e2] text-[#842d24] border-[#842d24]/20",
+  escalated: "bg-danger-soft text-danger border-danger/20",
+  declined: "bg-danger-soft text-danger border-danger/20",
   cancelled: "bg-cream-deep text-ink-muted border-hairline",
-  error: "bg-[#f4e4e2] text-[#842d24] border-[#842d24]/20",
-  urgent: "bg-[#f4e4e2] text-[#842d24] border-[#842d24]/20",
+  error: "bg-danger-soft text-danger border-danger/20",
+  urgent: "bg-danger-soft text-danger border-danger/20",
   high: "bg-brass-soft text-brass-dark border-brass/30",
   normal: "bg-cream-deep text-ink-secondary border-hairline",
 };
@@ -32,10 +32,10 @@ const DOT_MAP: Record<string, string> = {
   awaiting_confirmation: "bg-brass",
   in_progress: "bg-brass",
   assigned: "bg-brass",
-  escalated: "bg-[#842d24]",
-  declined: "bg-[#842d24]",
-  error: "bg-[#842d24]",
-  urgent: "bg-[#842d24]",
+  escalated: "bg-danger",
+  declined: "bg-danger",
+  error: "bg-danger",
+  urgent: "bg-danger",
   high: "bg-brass",
 };
 
@@ -44,9 +44,9 @@ export function StatusBadge({ status }: StatusBadgeProps) {
   const dot = DOT_MAP[status] || "bg-ink-muted";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap ${tone}`}
+      className={`inline-flex items-center gap-2 rounded-[6px] border px-2 py-1 text-[12px] font-medium leading-none whitespace-nowrap ${tone}`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
       {labelFromSlug(status)}
     </span>
   );

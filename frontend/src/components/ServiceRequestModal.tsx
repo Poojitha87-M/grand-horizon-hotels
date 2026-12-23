@@ -96,7 +96,7 @@ export function ServiceRequestModal({ open, onClose }: ServiceRequestModalProps)
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {error ? (
-              <div className="rounded-[8px] border border-[#842d24]/25 bg-[#f4e4e2] px-3.5 py-2.5 text-[13px] text-[#842d24]">
+              <div className="rounded-[8px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger">
                 {error}
               </div>
             ) : null}
@@ -181,7 +181,7 @@ export function ServiceRequestModal({ open, onClose }: ServiceRequestModalProps)
                 disabled={submitting}
                 className="h-10 rounded-[8px] bg-forest px-5 text-[13px] font-medium text-cream-soft hover:bg-forest-dark disabled:opacity-60"
               >
-                {submitting ? "Sending..." : "Submit ticket"}
+                {submitting ? "Sending" : "Submit ticket"}
               </button>
             </div>
           </form>

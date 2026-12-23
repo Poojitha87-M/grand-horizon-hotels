@@ -28,8 +28,8 @@ export function AdminLoginPage({ onLogin }: AdminLoginPageProps) {
   return (
     <div className="mx-auto max-w-[440px] px-6 py-20">
       <div className="rounded-[16px] border border-hairline bg-cream-soft p-8">
-        <div className="flex items-center gap-2.5 text-forest">
-          <Lock size={18} strokeWidth={1.5} />
+        <div className="flex items-center gap-2 text-forest">
+          <Lock size={16} strokeWidth={1.5} />
           <p className="text-[13px] font-medium">Staff Portal</p>
         </div>
         <h1 className="mt-3 font-serif text-[32px] leading-tight text-ink">
@@ -42,14 +42,14 @@ export function AdminLoginPage({ onLogin }: AdminLoginPageProps) {
 
         <div className="mt-5 rounded-[8px] border border-brass/30 bg-brass-soft/60 px-3.5 py-2.5 text-[12px] text-ink-secondary">
           <p className="font-medium text-brass-dark">Demo staff credentials</p>
-          <p className="mt-0.5 font-mono text-[11px]">
+          <p className="mt-1 font-mono text-[12px]">
             admin@grandhorizon-demo.com / HorizonDesk2026!
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error ? (
-            <div className="rounded-[8px] border border-[#842d24]/25 bg-[#f4e4e2] px-3.5 py-2.5 text-[13px] text-[#842d24]">
+            <div className="rounded-[8px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger">
               {error}
             </div>
           ) : null}
@@ -82,7 +82,7 @@ export function AdminLoginPage({ onLogin }: AdminLoginPageProps) {
             disabled={submitting}
             className="h-10 w-full rounded-[8px] bg-forest text-[14px] font-medium text-cream-soft hover:bg-forest-dark disabled:opacity-60"
           >
-            {submitting ? "Signing in..." : "Sign in to operations"}
+            {submitting ? "Signing in" : "Sign in to operations"}
           </button>
         </form>
       </div>

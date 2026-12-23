@@ -25,37 +25,36 @@ export function ReceptionPage() {
   };
 
   return (
-    <div className="space-y-16">
-      {/* Editorial scene hero — calm plaster wall on left, travertine lobby on right */}
+    <div className="space-y-12">
+      {/* Editorial scene hero — cream wash strictly over left calm plaster wall */}
       <section className="relative overflow-hidden border-b border-hairline bg-cream-deep">
-        <div className="relative mx-auto max-w-[1360px] min-h-[420px] lg:min-h-[480px] flex items-center">
+        <div className="relative mx-auto flex min-h-[380px] max-w-[1360px] items-center lg:min-h-[420px]">
           <img
             src="/images/hero-lobby.jpg"
             alt="Sunlit lobby and brass concierge desk at Grand Horizon Hotels & Resorts"
             className="absolute inset-0 h-full w-full object-cover object-center"
             fetchPriority="high"
           />
-          {/* Subtle cream tonal scrim only on the left reading zone for 4.5+ contrast */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(90deg, rgba(246,242,234,0.94) 0%, rgba(246,242,234,0.82) 38%, rgba(246,242,234,0.18) 68%, rgba(246,242,234,0.0) 100%)",
+                "linear-gradient(90deg, rgba(246,242,234,0.92) 0%, rgba(246,242,234,0.78) 32%, rgba(246,242,234,0.0) 52%)",
             }}
           />
 
-          <div className="relative z-10 max-w-xl px-6 py-16 enter-quiet">
+          <div className="relative z-10 max-w-lg px-6 py-12 enter-quiet">
             <p className="text-[13px] font-medium text-forest">
               Monterey Bay, California
             </p>
-            <h1 className="mt-3 font-serif text-[44px] sm:text-[56px] leading-[1.04] tracking-[-0.02em] text-ink">
+            <h1 className="mt-3 font-serif text-[40px] leading-[1.06] tracking-[-0.02em] text-ink sm:text-[52px]">
               The coastal concierge desk, open at any hour
             </h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-ink-secondary max-w-md">
-              Speak directly with Alex to verify suite availability, review dining timings, request
-              in-room service, or prepare a reservation from live property records.
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-ink-secondary">
+              Speak directly with Alex to verify suite availability, check dining hours, log room
+              requests, or prepare a reservation request.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <a
                 href="#voice-desk"
                 className="inline-flex h-11 items-center rounded-[8px] bg-forest px-5 text-[14px] font-medium text-cream-soft transition-colors duration-150 hover:bg-forest-dark"
@@ -64,7 +63,7 @@ export function ReceptionPage() {
               </a>
               <Link
                 to="/rooms"
-                className="inline-flex h-11 items-center rounded-[8px] border border-hairline-strong bg-cream-soft/90 px-5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-cream-soft"
+                className="inline-flex h-11 items-center rounded-[8px] border border-hairline-strong bg-cream-soft px-5 text-[14px] font-medium text-ink transition-colors duration-150 hover:bg-cream-deep"
               >
                 Browse suites
               </Link>
@@ -80,21 +79,26 @@ export function ReceptionPage() {
         onOpenServiceModal={() => setServiceOpen(true)}
       />
 
-      {/* Suites preview row fed from live DB */}
+      {/* Suites preview — generous 2x2 editorial gallery */}
       {rooms.length > 0 ? (
-        <section className="mx-auto max-w-[1360px] px-6">
+        <section className="mx-auto max-w-[1360px] px-6 pt-4">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
             <div>
-              <h2 className="font-serif text-[32px] leading-tight text-ink">Suites &amp; residences</h2>
+              <h2 className="font-serif text-[32px] leading-tight text-ink">
+                Suites &amp; residences
+              </h2>
               <p className="mt-1 text-[14px] text-ink-secondary">
-                Rates read live from the Grand Horizon SQLite inventory ledger.
+                Current nightly rates across our Monterey Bay wings and private garden villas.
               </p>
             </div>
-            <Link to="/rooms" className="text-[14px] font-medium text-forest hover:underline">
+            <Link
+              to="/rooms"
+              className="text-[14px] font-medium text-forest hover:underline transition-colors duration-150"
+            >
               Check date availability
             </Link>
           </div>
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
             {rooms.map((room) => (
               <RoomCard key={room.id} room={room} onReserve={openReserve} />
             ))}

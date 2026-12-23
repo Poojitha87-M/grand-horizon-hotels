@@ -24,9 +24,9 @@ export function DiningSpaPage() {
       <section className="grid gap-8 lg:grid-cols-2 items-center">
         <div>
           <h1 className="font-serif text-[40px] leading-tight text-ink">Dining &amp; wellness</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-ink-secondary max-w-lg">
-            Every restaurant schedule, dress code, spa policy, and facility hour below is served live
-            from the Grand Horizon database — the same records Alex reads during voice calls.
+          <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-ink-secondary">
+            Daily service hours, dress guidelines, spa policies, and coastal amenities across our
+            Monterey Bay property. Ask Alex anytime to check current dining availability.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-4">
@@ -48,7 +48,7 @@ export function DiningSpaPage() {
       </section>
 
       {error ? (
-        <div className="rounded-[8px] border border-[#842d24]/25 bg-[#f4e4e2] px-4 py-3 text-[13px] text-[#842d24]">
+        <div className="rounded-[8px] border border-danger/25 bg-danger-soft px-4 py-3 text-[13px] text-danger">
           {error}
         </div>
       ) : null}
@@ -80,16 +80,16 @@ export function DiningSpaPage() {
                 <p className="text-[14px] leading-relaxed text-ink-secondary">{venue.description}</p>
                 <dl className="grid grid-cols-1 gap-2 border-y border-hairline py-3 text-[13px] sm:grid-cols-3">
                   <div>
-                    <dt className="text-[11px] text-ink-muted">Breakfast</dt>
-                    <dd className="text-ink mt-0.5">{venue.breakfast_hours}</dd>
+                    <dt className="text-[12px] text-ink-muted">Breakfast</dt>
+                    <dd className="mt-1 text-ink">{venue.breakfast_hours}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-ink-muted">Lunch</dt>
-                    <dd className="text-ink mt-0.5">{venue.lunch_hours}</dd>
+                    <dt className="text-[12px] text-ink-muted">Lunch</dt>
+                    <dd className="mt-1 text-ink">{venue.lunch_hours}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-ink-muted">Dinner</dt>
-                    <dd className="text-ink mt-0.5">{venue.dinner_hours}</dd>
+                    <dt className="text-[12px] text-ink-muted">Dinner</dt>
+                    <dd className="mt-1 text-ink">{venue.dinner_hours}</dd>
                   </div>
                 </dl>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-muted">
@@ -134,7 +134,7 @@ export function DiningSpaPage() {
                   <td className="px-5 py-4 text-ink-secondary max-w-xs">
                     {fac.access_policy}
                     {fac.reservation_required ? (
-                      <span className="mt-1 block text-[11px] font-medium text-brass-dark">
+                      <span className="mt-1 block text-[12px] font-medium text-brass-dark">
                         Advance booking recommended
                       </span>
                     ) : null}

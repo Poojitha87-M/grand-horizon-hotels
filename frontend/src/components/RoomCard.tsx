@@ -1,6 +1,6 @@
 import { Users, Maximize2, Eye } from "lucide-react";
 import type { Room } from "../types";
-import { formatCurrency } from "../lib/format";
+import { formatCurrency, pluralize } from "../lib/format";
 
 interface RoomCardProps {
   room: Room;
@@ -20,23 +20,23 @@ export function RoomCard({
   const soldOut = availableUnits !== undefined && availableUnits <= 0;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[12px] border border-hairline bg-cream-soft transition-colors duration-150 hover:border-hairline-strong">
+    <article className="flex flex-col overflow-hidden rounded-[12px] border border-hairline bg-cream-soft transition-colors duration-150 hover:border-hairline-strong">
       <div className="aspect-[4/3] w-full overflow-hidden bg-cream-deep">
         <img
           src={room.image_url}
           alt={room.name}
-          className="h-full w-full object-cover transition-transform duration-500 ease-hotel group-hover:scale-[1.02]"
+          className="h-full w-full object-cover"
           loading="lazy"
         />
       </div>
 
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="text-[12px] text-ink-muted">{room.category}</p>
-            <h3 className="mt-0.5 font-serif text-[24px] leading-tight text-ink">{room.name}</h3>
+            <h3 className="mt-1 font-serif text-[24px] leading-tight text-ink">{room.name}</h3>
           </div>
-          <div className="text-right shrink-0">
+          <div className="shrink-0 text-right">
             <p className="font-mono text-[18px] font-medium text-ink tabular-nums">
               {formatCurrency(room.base_rate_usd)}
             </p>
@@ -47,32 +47,34 @@ export function RoomCard({
         <p className="mt-3 text-[14px] leading-relaxed text-ink-secondary">{room.short_summary}</p>
 
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-y border-hairline py-3 text-[12px] text-ink-secondary">
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <Users size={14} strokeWidth={1.5} className="text-ink-muted" />
             Up to {room.max_guests}
           </span>
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <span className="inline-flex items-center gap-2 tabular-nums">
             <Maximize2 size={14} strokeWidth={1.5} className="text-ink-muted" />
             {room.size_sqm} sqm
           </span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             <Eye size={14} strokeWidth={1.5} className="text-ink-muted" />
             {room.view_type}
           </span>
         </div>
 
-        <div className="mt-auto pt-5 flex items-end justify-between gap-4">
+        <div className="mt-auto flex items-end justify-between gap-4 pt-5">
           <div>
             {availableUnits !== undefined ? (
-              <p className={`text-[12px] font-medium ${soldOut ? "text-[#842d24]" : "text-forest"}`}>
-                {soldOut ? "Sold out for selected dates" : `${availableUnits} suite(s) available`}
+              <p className={`text-[12px] font-medium ${soldOut ? "text-danger" : "text-forest"}`}>
+                {soldOut
+                  ? "Sold out for selected dates"
+                  : `${availableUnits} ${pluralize(availableUnits, "suite")} available`}
               </p>
             ) : (
               <p className="text-[12px] text-ink-muted">{room.bed_config}</p>
             )}
             {stayTotalUsd !== undefined && nights !== undefined ? (
-              <p className="mt-0.5 font-mono text-[12px] text-ink-secondary tabular-nums">
-                {formatCurrency(stayTotalUsd)} total ({nights} nights incl. tax)
+              <p className="mt-1 font-mono text-[12px] text-ink-secondary tabular-nums">
+                {formatCurrency(stayTotalUsd)} total ({nights} {pluralize(nights, "night")} incl. tax)
               </p>
             ) : null}
           </div>
