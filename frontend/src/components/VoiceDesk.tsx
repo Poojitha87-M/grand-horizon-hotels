@@ -458,7 +458,9 @@ export function VoiceDesk({
               <p className="text-[14px] font-medium text-ink">Conversation ledger</p>
               <p className="font-mono text-[12px] text-ink-muted">
                 Session {conversationId}
-                {agentStatus ? ` · ${agentStatus.llm_provider} (${agentStatus.llm_model})` : ""}
+                {agentStatus?.llm_provider
+                  ? ` · ${agentStatus.llm_provider} (${agentStatus.llm_model || "unknown"})`
+                  : ""}
               </p>
             </div>
             <button
@@ -471,7 +473,7 @@ export function VoiceDesk({
           </div>
 
           {/* Honest unconfigured provider notice */}
-          {agentStatus && !agentStatus.provider_configured ? (
+          {agentStatus?.llm_provider && !agentStatus.provider_configured ? (
             <div className="flex items-start gap-3 border-b border-hairline border-l-2 border-l-brass bg-cream px-6 py-3 text-[13px] text-ink">
               <AlertCircle size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-brass-dark" />
               <div>
@@ -479,9 +481,11 @@ export function VoiceDesk({
                   {agentStatus.llm_provider.toUpperCase()} API key not configured
                 </p>
                 <p className="mt-1 text-ink-secondary">
-                  Add <code className="font-mono text-[12px]">{agentStatus.llm_provider.toUpperCase()}_API_KEY</code>{" "}
-                  in <code className="font-mono text-[12px]">backend/.env</code> and restart the
-                  backend to activate live AI responses.
+                  Configure{" "}
+                  <code className="font-mono text-[12px]">
+                    {agentStatus.llm_provider.toUpperCase()}_API_KEY
+                  </code>{" "}
+                  on the backend service to activate live AI responses.
                 </p>
               </div>
             </div>

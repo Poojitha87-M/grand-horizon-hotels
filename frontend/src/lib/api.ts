@@ -58,21 +58,33 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const text = await response.text();
-  let payload: Record<string, unknown> = {};
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  let payload: unknown = {};
+  let parsedJson = false;
   if (text) {
     try {
       payload = JSON.parse(text);
+      parsedJson = true;
     } catch {
       payload = {};
     }
   }
 
   if (!response.ok) {
-    const errObj = (payload.error || {}) as { code?: string; message?: string; details?: Record<string, unknown> };
+    const errRecord = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
+    const errObj = (errRecord.error || {}) as { code?: string; message?: string; details?: Record<string, unknown> };
     const message =
       errObj.message ||
-      (typeof payload.detail === "string" ? payload.detail : `Request failed with status ${response.status}`);
+      (typeof errRecord.detail === "string" ? errRecord.detail : `Request failed with status ${response.status}`);
     throw new ApiClientError(message, response.status, errObj.code || "http_error", errObj.details || {});
+  }
+
+  if (text && (!parsedJson || contentType.includes("text/html"))) {
+    throw new ApiClientError(
+      "The server returned an unexpected non-JSON response. Please verify VITE_API_BASE_URL points to the deployed backend /api/v1 URL.",
+      response.status,
+      "invalid_response"
+    );
   }
 
   return payload as T;
