@@ -20,6 +20,87 @@ from app.db.models import (
 
 logger = logging.getLogger(__name__)
 
+# Exact legacy USD demo values -> realistic Indian luxury hotel INR values (stored in paise).
+_LEGACY_ROOM_RATES_CENTS: dict[str, tuple[int, int]] = {
+    "courtyard-king-suite": (38500, 1850000),      # ₹18,500 / night
+    "horizon-ocean-suite": (59000, 2800000),       # ₹28,000 / night
+    "garden-terrace-villa": (74000, 4200000),      # ₹42,000 / night
+    "cliffside-penthouse": (135000, 12500000),     # ₹1,25,000 / night
+}
+_LEGACY_BLOCK_OVERRIDE_CENTS = {
+    "garden-terrace-villa": (79500, 4800000),      # ₹48,000 / night
+}
+_LEGACY_FACILITY_POLICIES: dict[str, tuple[str, str]] = {
+    "cedar-botanical-spa": (
+        "Thermal circuit included with any 60-minute treatment; day passes available for $65",
+        "Thermal circuit included with any 60-minute treatment; day passes available for ₹3,500",
+    ),
+    "valet-and-transfers": (
+        "Valet parking $45/night; EV charging complimentary for guests; airport transfer from $85",
+        "Valet parking ₹1,500/night; EV charging complimentary for guests; airport transfer from ₹4,500",
+    ),
+}
+
+
+def migrate_legacy_usd_demo_data(db: Session) -> dict[str, int]:
+    """Idempotently migrate exact legacy USD demo seed records to INR demo pricing.
+
+    Uses SQLAlchemy ORM so it works identically on SQLite and PostgreSQL and
+    never overwrites custom admin-edited INR rates or reservations.
+    """
+    settings = get_settings()
+    tax_rate = settings.hotel_tax_rate
+    counts = {"rooms": 0, "blocks": 0, "reservations": 0, "facilities": 0}
+
+    rooms_by_slug = {r.slug: r for r in db.query(Room).all()}
+    for slug, (old_cents, new_cents) in _LEGACY_ROOM_RATES_CENTS.items():
+        room = rooms_by_slug.get(slug)
+        if room and room.base_rate_cents == old_cents:
+            room.base_rate_cents = new_cents
+            counts["rooms"] += 1
+
+    for slug, (old_override, new_override) in _LEGACY_BLOCK_OVERRIDE_CENTS.items():
+        room = rooms_by_slug.get(slug)
+        if not room:
+            continue
+        blocks = (
+            db.query(RoomAvailabilityBlock)
+            .filter(
+                RoomAvailabilityBlock.room_id == room.id,
+                RoomAvailabilityBlock.override_rate_cents == old_override,
+            )
+            .all()
+        )
+        for block in blocks:
+            block.override_rate_cents = new_override
+            counts["blocks"] += 1
+
+    room_by_id = {r.id: r for r in rooms_by_slug.values()}
+    for res in db.query(Reservation).all():
+        room = room_by_id.get(res.room_id)
+        if not room:
+            continue
+        mapping = _LEGACY_ROOM_RATES_CENTS.get(room.slug)
+        if mapping and res.nightly_rate_cents == mapping[0]:
+            new_nightly = mapping[1]
+            subtotal = new_nightly * res.nights
+            taxes = round(subtotal * tax_rate)
+            res.nightly_rate_cents = new_nightly
+            res.subtotal_cents = subtotal
+            res.taxes_cents = taxes
+            res.total_cents = subtotal + taxes
+            counts["reservations"] += 1
+
+    for slug, (old_policy, new_policy) in _LEGACY_FACILITY_POLICIES.items():
+        fac = db.query(Facility).filter(Facility.slug == slug).first()
+        if fac and fac.access_policy == old_policy:
+            fac.access_policy = new_policy
+            counts["facilities"] += 1
+
+    if any(counts.values()):
+        logger.info("Migrated legacy USD demo records to INR: %s", counts)
+    return counts
+
 
 def seed_database(db: Session) -> None:
     """Idempotently populate demonstration data for Grand Horizon Hotels & Resorts."""
@@ -55,7 +136,7 @@ def seed_database(db: Session) -> None:
             "size_sqm": 48,
             "floor_range": "Floors 2–4",
             "view_type": "Botanical Courtyard",
-            "base_rate_cents": 38500,
+            "base_rate_cents": 1850000,
             "total_units": 6,
             "amenities": [
                 "Private French balcony",
@@ -82,7 +163,7 @@ def seed_database(db: Session) -> None:
             "size_sqm": 68,
             "floor_range": "Floors 3–6",
             "view_type": "Full Ocean View",
-            "base_rate_cents": 59000,
+            "base_rate_cents": 2800000,
             "total_units": 5,
             "amenities": [
                 "Furnished private ocean terrace",
@@ -109,7 +190,7 @@ def seed_database(db: Session) -> None:
             "size_sqm": 94,
             "floor_range": "Ground Level",
             "view_type": "Private Garden",
-            "base_rate_cents": 74000,
+            "base_rate_cents": 4200000,
             "total_units": 3,
             "amenities": [
                 "Walled private garden patio",
@@ -136,7 +217,7 @@ def seed_database(db: Session) -> None:
             "size_sqm": 148,
             "floor_range": "Floor 7 (Private Lift)",
             "view_type": "Panoramic Ocean & Coastline",
-            "base_rate_cents": 135000,
+            "base_rate_cents": 12500000,
             "total_units": 1,
             "amenities": [
                 "Private elevator vestibule",
@@ -194,7 +275,7 @@ def seed_database(db: Session) -> None:
             "description": "Full-service coastal spa with six treatment suites, cedar sauna, eucalyptus steam room, and quiet courtyard lounge.",
             "location": "East Pavilion, Level 1",
             "hours": "Daily, 9:00 AM – 8:00 PM",
-            "access_policy": "Thermal circuit included with any 60-minute treatment; day passes available for $65",
+            "access_policy": "Thermal circuit included with any 60-minute treatment; day passes available for ₹3,500",
             "reservation_required": True,
         },
         {
@@ -224,7 +305,7 @@ def seed_database(db: Session) -> None:
             "description": "Covered valet parking with EV Level 2 charging bays, complimentary town bicycles, and private sedan transfers to Monterey Airport.",
             "location": "Main Carriage Courtyard",
             "hours": "24 hours daily",
-            "access_policy": "Valet parking $45/night; EV charging complimentary for guests; airport transfer from $85",
+            "access_policy": "Valet parking ₹1,500/night; EV charging complimentary for guests; airport transfer from ₹4,500",
             "reservation_required": False,
         },
     ]
@@ -365,7 +446,7 @@ def seed_database(db: Session) -> None:
                 room_id=room_map["garden-terrace-villa"].id,
                 date=today + timedelta(days=7),
                 blocked_units=1,
-                override_rate_cents=79500,
+                override_rate_cents=4800000,
                 note="Scheduled patio stone sealing (demo block)",
             )
         )
@@ -408,5 +489,6 @@ def seed_database(db: Session) -> None:
             )
         )
 
+    migrate_legacy_usd_demo_data(db)
     db.commit()
     logger.info("Database seed verification complete.")

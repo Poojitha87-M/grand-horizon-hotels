@@ -61,14 +61,17 @@ def test_scenario_02_room_pricing(session_factory):
                 ],
             ),
             lambda msgs: AIMessage(
-                content=f"The Horizon Ocean Suite total for 3 nights including taxes is ${json.loads([m.content for m in msgs if isinstance(m, ToolMessage)][-1])['quote']['total_usd']:,.2f}."
+                content=f"The Horizon Ocean Suite total for 3 nights including taxes is {json.loads([m.content for m in msgs if isinstance(m, ToolMessage)][-1])['quote']['formatted_total']}."
             ),
         ]
     )
     runner = ReceptionistAgentRunner(session_factory, llm=llm)
     res = runner.invoke_turn(conversation_id="sc-02", message="How much is the Horizon Ocean Suite for 3 nights?")
     assert res["tool_calls"][0]["tool_name"] == "get_room_pricing"
-    assert "$2,017.80" in res["reply"]
+    assert "₹95,760" in res["reply"]
+    assert "95,760 rupees" in res["spoken_reply"]
+    assert "$" not in res["reply"]
+    assert "USD" not in res["reply"]
 
 
 def test_scenario_03_reservation_with_confirmation_gate(session_factory):
@@ -101,6 +104,10 @@ def test_scenario_03_reservation_with_confirmation_gate(session_factory):
     assert turn1["status"] == "awaiting_confirmation"
     assert "stage_reservation_confirmation" in turn1["nodes_visited"]
     assert turn1["pending_action"]["guest_name"] == "Clara Jensen"
+    assert "₹42,180" in turn1["reply"]
+    assert "42,180 rupees" in turn1["spoken_reply"]
+    assert turn1["pending_action"]["estimated_total_inr"] == 42180.0
+    assert "$" not in turn1["reply"]
 
     db = session_factory()
     assert db.query(Reservation).filter(Reservation.guest.has(email="clara.jensen@example.com")).count() == 0
@@ -112,6 +119,9 @@ def test_scenario_03_reservation_with_confirmation_gate(session_factory):
     assert turn2["status"] == "completed"
     assert turn2["pending_action"] is None
     assert "GH-" in turn2["reply"]
+    assert "₹42,180" in turn2["reply"]
+    assert "42,180 rupees" in turn2["spoken_reply"]
+    assert "$" not in turn2["reply"]
 
     db = session_factory()
     assert db.query(Reservation).filter(Reservation.guest.has(email="clara.jensen@example.com")).count() == 1

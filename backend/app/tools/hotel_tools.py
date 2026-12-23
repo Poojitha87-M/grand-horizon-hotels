@@ -7,7 +7,9 @@ from langchain_core.tools import BaseTool, tool
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.exceptions import AppError
+from app.core.formatting import format_inr
 from app.schemas.reservation import ReservationCreate
 from app.schemas.service import EscalationCreate, GuestServiceCreate
 from app.services import hotel_service, reservation_service, service_request_service
@@ -149,20 +151,22 @@ def build_hotel_tools(
         check_in: str | None = None,
         check_out: str | None = None,
     ) -> str:
-        """Fetch authoritative nightly room rates and optional date-specific quote including taxes from the database."""
+        """Fetch authoritative nightly room rates in Indian Rupees (INR, ₹) and optional date-specific quote including taxes from the database."""
         db = session_factory()
         try:
+            currency = get_settings().currency
             if room_type.strip().lower() in {"all", "any", "overview", "rooms"} and not (check_in and check_out):
                 rooms = hotel_service.list_rooms(db)
                 return json.dumps(
                     {
-                        "currency": "USD",
+                        "currency": currency,
                         "rates": [
                             {
                                 "slug": r.slug,
                                 "name": r.name,
                                 "category": r.category,
-                                "base_nightly_rate_usd": round(r.base_rate_cents / 100, 2),
+                                "base_nightly_rate_inr": round(r.base_rate_cents / 100, 2),
+                                "formatted_base_nightly_rate": format_inr(round(r.base_rate_cents / 100, 2)),
                                 "max_guests": r.max_guests,
                             }
                             for r in rooms
@@ -170,28 +174,38 @@ def build_hotel_tools(
                     }
                 )
             room = hotel_service.find_room(db, room_type)
+            base_rate_inr = round(room.base_rate_cents / 100, 2)
             payload = {
                 "slug": room.slug,
                 "name": room.name,
                 "category": room.category,
-                "base_nightly_rate_usd": round(room.base_rate_cents / 100, 2),
-                "currency": "USD",
+                "base_nightly_rate_inr": base_rate_inr,
+                "formatted_base_nightly_rate": format_inr(base_rate_inr),
+                "currency": currency,
             }
             if check_in and check_out:
                 ci = _parse_iso_date(check_in, "check_in")
                 co = _parse_iso_date(check_out, "check_out")
                 quote = hotel_service.calculate_room_quote(db, room, ci, co)
+                avg_inr = round(quote["avg_nightly_rate_cents"] / 100, 2)
+                subtotal_inr = round(quote["subtotal_cents"] / 100, 2)
+                taxes_inr = round(quote["taxes_cents"] / 100, 2)
+                total_inr = round(quote["total_cents"] / 100, 2)
                 payload["quote"] = {
                     "check_in": ci.isoformat(),
                     "check_out": co.isoformat(),
                     "nights": quote["nights"],
                     "available": quote["available"],
                     "available_units": quote["available_units"],
-                    "avg_nightly_rate_usd": round(quote["avg_nightly_rate_cents"] / 100, 2),
-                    "subtotal_usd": round(quote["subtotal_cents"] / 100, 2),
-                    "taxes_usd": round(quote["taxes_cents"] / 100, 2),
+                    "avg_nightly_rate_inr": avg_inr,
+                    "subtotal_inr": subtotal_inr,
+                    "taxes_inr": taxes_inr,
                     "tax_rate_percent": round(quote["tax_rate"] * 100, 1),
-                    "total_usd": round(quote["total_cents"] / 100, 2),
+                    "total_inr": total_inr,
+                    "formatted_avg_nightly_rate": format_inr(avg_inr),
+                    "formatted_subtotal": format_inr(subtotal_inr),
+                    "formatted_taxes": format_inr(taxes_inr),
+                    "formatted_total": format_inr(total_inr),
                     "nightly_breakdown": quote["nightly_breakdown"],
                 }
             return json.dumps(payload)

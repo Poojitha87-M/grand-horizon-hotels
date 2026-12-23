@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -19,7 +20,7 @@ def health_check(db: Session = Depends(get_db)):
     except Exception:
         db_ok = False
 
-    return {
+    payload = {
         "status": "ok" if db_ok else "degraded",
         "service": settings.app_name,
         "hotel": settings.hotel_name,
@@ -31,6 +32,9 @@ def health_check(db: Session = Depends(get_db)):
         "is_demo_data": settings.is_demo_data,
         "timestamp": datetime.now(UTC).isoformat(),
     }
+    if not db_ok:
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=payload)
+    return payload
 
 
 @router.get("/hotel/profile", summary="Public hotel identity and contact information")
@@ -47,5 +51,5 @@ def hotel_profile():
         "check_in_time": "3:00 PM",
         "check_out_time": "12:00 PM",
         "is_demo_data": settings.is_demo_data,
-        "demo_notice": "Demonstration property data seeded locally in SQLite for engineering portfolio evaluation.",
+        "demo_notice": "Demonstration property data seeded for engineering portfolio evaluation.",
     }

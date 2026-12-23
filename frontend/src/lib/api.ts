@@ -14,7 +14,8 @@ import type {
   RoomBlock,
 } from "../types";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+const API_BASE = rawApiBase || "/api/v1";
 
 export class ApiClientError extends Error {
   code: string;
@@ -46,7 +47,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     });
   } catch {
     throw new ApiClientError(
-      "Unable to reach the Grand Horizon backend server. Verify the FastAPI server is running on port 8000.",
+      "Unable to reach the Grand Horizon server right now. Please check your connection and try again.",
       0,
       "network_error"
     );

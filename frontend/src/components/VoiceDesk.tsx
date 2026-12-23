@@ -591,7 +591,7 @@ export function VoiceDesk({
                     </p>
                   </div>
                   <p className="font-mono text-[18px] font-medium text-ink tabular-nums">
-                    {formatCurrency(pendingAction.estimated_total_usd)}
+                    {formatCurrency(pendingAction.estimated_total_inr)}
                   </p>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-4 border-y border-hairline py-3 text-[13px] sm:grid-cols-4">

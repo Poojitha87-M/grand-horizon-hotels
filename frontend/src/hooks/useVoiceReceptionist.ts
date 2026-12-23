@@ -31,6 +31,7 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const finalBufferRef = useRef<string>("");
+  const pendingInterimRef = useRef<string>("");
   const onFinalRef = useRef(onFinalTranscript);
   const manualStopRef = useRef(false);
 
@@ -72,10 +73,14 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
     setMicLevel(0);
   }, []);
 
-  const startAudioMeter = useCallback(async () => {
+  const startAudioMeter = useCallback(async (expectedRecognition: SpeechRecognitionInstance) => {
     if (!navigator.mediaDevices?.getUserMedia) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (recognitionRef.current !== expectedRecognition) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       mediaStreamRef.current = stream;
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
@@ -119,6 +124,7 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
           recognitionRef.current.stop();
         } else {
           finalBufferRef.current = "";
+          pendingInterimRef.current = "";
           recognitionRef.current.abort();
         }
       } catch {
@@ -148,6 +154,7 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
     stopListening(false);
     manualStopRef.current = false;
     finalBufferRef.current = "";
+    pendingInterimRef.current = "";
     setInterimTranscript("");
 
     const Ctor = getSpeechRecognitionCtor();
@@ -156,7 +163,7 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
     const recognition = new Ctor();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = "en-US";
+    recognition.lang = "en-IN";
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
@@ -176,6 +183,7 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
         }
       }
       finalBufferRef.current = finals;
+      pendingInterimRef.current = interim;
       setInterimTranscript(`${finals} ${interim}`.trim());
     };
 
@@ -191,8 +199,15 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
     recognition.onend = () => {
       stopAudioMeter();
       setVoiceMode((prev) => (prev === "listening" ? "idle" : prev));
-      const captured = finalBufferRef.current.trim();
+      const finals = finalBufferRef.current.trim();
+      const trailingInterim = pendingInterimRef.current.trim();
+      const captured = finals
+        ? trailingInterim
+          ? `${finals} ${trailingInterim}`
+          : finals
+        : trailingInterim;
       finalBufferRef.current = "";
+      pendingInterimRef.current = "";
       setInterimTranscript("");
       recognitionRef.current = null;
       if (captured) {
@@ -203,14 +218,16 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
     };
 
     recognitionRef.current = recognition;
-    await startAudioMeter();
     try {
       recognition.start();
     } catch {
+      recognitionRef.current = null;
       stopAudioMeter();
       setVoiceError("Could not start microphone capture. Check browser permissions and try again.");
       setVoiceMode("idle");
+      return;
     }
+    void startAudioMeter(recognition);
   }, [sttSupported, startAudioMeter, stopAudioMeter, stopListening, stopSpeaking]);
 
   const speak = useCallback(
@@ -218,7 +235,7 @@ export function useVoiceReceptionist({ onFinalTranscript, autoSpeak }: UseVoiceR
       if (!ttsSupported || !autoSpeak || !text.trim()) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "en-US";
+      utterance.lang = "en-IN";
       utterance.rate = speechRate;
       const chosen =
         availableVoices.find((v) => v.name === selectedVoiceName) || selectPreferredEnglishVoice();

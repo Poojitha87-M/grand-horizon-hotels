@@ -38,13 +38,13 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
   const [error, setError] = useState<string | null>(null);
 
   // Room rate edits
-  const [roomEdits, setRoomEdits] = useState<Record<number, { rateUsd: string; units: string }>>({});
+  const [roomEdits, setRoomEdits] = useState<Record<number, { rateInr: string; units: string }>>({});
 
   // Block form
   const [blockRoomId, setBlockRoomId] = useState<number>(0);
   const [blockDate, setBlockDate] = useState(addDaysIso(7));
   const [blockUnits, setBlockUnits] = useState("1");
-  const [blockRateUsd, setBlockRateUsd] = useState("");
+  const [blockRateInr, setBlockRateInr] = useState("");
   const [blockNote, setBlockNote] = useState("");
 
   // Facility inline edits
@@ -77,7 +77,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
       setFacilities(fc);
       setRoomEdits(
         Object.fromEntries(
-          rm.map((r) => [r.id, { rateUsd: String(r.base_rate_usd), units: String(r.total_units) }])
+          rm.map((r) => [r.id, { rateInr: String(r.base_rate_inr), units: String(r.total_units) }])
         )
       );
       setFacEdits(
@@ -110,10 +110,10 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
     const draft = roomEdits[roomId];
     if (!draft) return;
     setError(null);
-    const rateCents = Math.round(Number(draft.rateUsd) * 100);
+    const rateCents = Math.round(Number(draft.rateInr) * 100);
     const units = Number(draft.units);
-    if (!Number.isFinite(rateCents) || rateCents < 5000) {
-      setError("Nightly rate must be at least $50.");
+    if (!Number.isFinite(rateCents) || rateCents < 100000) {
+      setError("Nightly rate must be at least ₹1,000.");
       return;
     }
     try {
@@ -133,11 +133,11 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
       await api.adminUpsertBlock(token, blockRoomId, {
         date: blockDate,
         blocked_units: Number(blockUnits),
-        override_rate_cents: blockRateUsd.trim() ? Math.round(Number(blockRateUsd) * 100) : null,
+        override_rate_cents: blockRateInr.trim() ? Math.round(Number(blockRateInr) * 100) : null,
         note: blockNote,
       });
       setBlockNote("");
-      setBlockRateUsd("");
+      setBlockRateInr("");
       flashNotice("Date availability block / rate override saved.");
       await loadAll();
     } catch (err) {
@@ -347,7 +347,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                     {r.check_in} → {r.check_out}
                   </td>
                   <td className="px-4 py-4 text-right font-mono text-ink tabular-nums">
-                    {formatCurrency(r.total_usd)}
+                    {formatCurrency(r.total_inr)}
                   </td>
                   <td className="px-4 py-4">
                     <StatusBadge status={r.status} />
@@ -384,7 +384,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                 <tr className="border-b border-hairline text-[12px] font-medium text-ink-muted">
                   <th className="px-4 py-3">Suite</th>
                   <th className="px-4 py-3">Capacity</th>
-                  <th className="px-4 py-3">Nightly rate (USD)</th>
+                  <th className="px-4 py-3">Nightly rate (INR ₹)</th>
                   <th className="px-4 py-3">Total units</th>
                   <th className="px-4 py-3 text-right">Save</th>
                 </tr>
@@ -392,7 +392,7 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
               <tbody className="divide-y divide-hairline text-[13px]">
                 {rooms.map((room) => {
                   const draft = roomEdits[room.id] || {
-                    rateUsd: String(room.base_rate_usd),
+                    rateInr: String(room.base_rate_inr),
                     units: String(room.total_units),
                   };
                   return (
@@ -407,16 +407,16 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                       <td className="px-4 py-4">
                         <input
                           type="number"
-                          min={50}
-                          step={5}
-                          value={draft.rateUsd}
+                          min={1000}
+                          step={500}
+                          value={draft.rateInr}
                           onChange={(e) =>
                             setRoomEdits((prev) => ({
                               ...prev,
-                              [room.id]: { ...draft, rateUsd: e.target.value },
+                              [room.id]: { ...draft, rateInr: e.target.value },
                             }))
                           }
-                          className="h-9 w-28 rounded-[8px] border border-hairline-strong bg-cream px-3 font-mono text-[13px] tabular-nums"
+                          className="h-9 w-32 rounded-[8px] border border-hairline-strong bg-cream px-3 font-mono text-[13px] tabular-nums"
                         />
                       </td>
                       <td className="px-4 py-4">
@@ -502,13 +502,14 @@ export function AdminDashboardPage({ token, admin, onLogout }: AdminDashboardPag
                 />
               </div>
               <div>
-                <label className="block text-[12px] text-ink-muted">Rate override ($)</label>
+                <label className="block text-[12px] text-ink-muted">Rate override (₹)</label>
                 <input
                   type="number"
-                  min={50}
+                  min={1000}
+                  step={500}
                   placeholder="Optional"
-                  value={blockRateUsd}
-                  onChange={(e) => setBlockRateUsd(e.target.value)}
+                  value={blockRateInr}
+                  onChange={(e) => setBlockRateInr(e.target.value)}
                   className="mt-1 h-9 w-full rounded-[8px] border border-hairline-strong bg-cream px-2 font-mono text-[13px]"
                 />
               </div>

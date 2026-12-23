@@ -1,0 +1,40 @@
+# Grand Horizon Hotels & Resorts — Render Blueprint
+# All secrets and environment-specific origins must be supplied in the Render dashboard.
+services:
+  - type: web
+    name: grand-horizon-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CURRENCY
+        value: INR
+      - key: HOTEL_TAX_RATE
+        value: "0.14"
+      - key: IS_DEMO_DATA
+        value: "true"
+      - key: LLM_PROVIDER
+        value: groq
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEMO_ADMIN_EMAIL
+        sync: false
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_ADMIN_NAME
+        sync: false

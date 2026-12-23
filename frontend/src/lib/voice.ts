@@ -57,6 +57,11 @@ export function selectPreferredEnglishVoice(): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
 
   const preferredKeywords = [
+    "Microsoft Neerja Online",
+    "Microsoft Prabhat Online",
+    "Heera",
+    "Ravi",
+    "Rishi",
     "Google US English",
     "Google UK English Female",
     "Microsoft Aria Online",
@@ -66,6 +71,9 @@ export function selectPreferredEnglishVoice(): SpeechSynthesisVoice | null {
     "Karen",
     "Serena",
   ];
+
+  const indianEnglishVoice = voices.find((v) => v.lang.toLowerCase() === "en-in");
+  if (indianEnglishVoice) return indianEnglishVoice;
 
   for (const keyword of preferredKeywords) {
     const match = voices.find((v) => v.name.includes(keyword) && v.lang.toLowerCase().startsWith("en"));

@@ -39,7 +39,7 @@ def serialize_room(room: Room) -> RoomOut:
         floor_range=room.floor_range,
         view_type=room.view_type,
         base_rate_cents=room.base_rate_cents,
-        base_rate_usd=round(room.base_rate_cents / 100, 2),
+        base_rate_inr=round(room.base_rate_cents / 100, 2),
         total_units=room.total_units,
         amenities=amenities,
         image_url=room.image_url,
@@ -201,7 +201,7 @@ def calculate_room_quote(
             {
                 "date": night_date.isoformat(),
                 "rate_cents": night_rate,
-                "rate_usd": round(night_rate / 100, 2),
+                "rate_inr": round(night_rate / 100, 2),
                 "available_units": avail_tonight,
             }
         )
@@ -259,12 +259,12 @@ def check_availability(
                 available_units=quote["available_units"],
                 total_units=room.total_units,
                 avg_nightly_rate_cents=quote["avg_nightly_rate_cents"],
-                avg_nightly_rate_usd=round(quote["avg_nightly_rate_cents"] / 100, 2),
+                avg_nightly_rate_inr=round(quote["avg_nightly_rate_cents"] / 100, 2),
                 nights=quote["nights"],
                 subtotal_cents=quote["subtotal_cents"],
                 taxes_cents=quote["taxes_cents"],
                 total_cents=quote["total_cents"],
-                total_usd=round(quote["total_cents"] / 100, 2),
+                total_inr=round(quote["total_cents"] / 100, 2),
                 available=quote["available"] and room.max_guests >= guests,
             )
         )

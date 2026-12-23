@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.agent.graph import ReceptionistAgentRunner, build_sqlite_checkpointer
+from app.agent.graph import ReceptionistAgentRunner, create_checkpointer
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import AppError
@@ -33,16 +33,25 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
-    # Initialize LangGraph runner with persistent SQLite checkpointer
+    close_checkpointer = None
     if not hasattr(app.state, "agent_runner") or app.state.agent_runner is None:
-        checkpointer = build_sqlite_checkpointer(settings.langgraph_checkpoint_db)
+        checkpointer, close_checkpointer = create_checkpointer(settings)
         app.state.agent_runner = ReceptionistAgentRunner(
             session_factory=SessionLocal,
             checkpointer=checkpointer,
         )
 
-    yield
-    logger.info("Shutting down %s", settings.app_name)
+    try:
+        yield
+    finally:
+        if close_checkpointer is not None:
+            try:
+                close_checkpointer()
+                logger.info("Closed LangGraph checkpoint store connection.")
+            except Exception as exc:
+                logger.warning("Error closing LangGraph checkpoint store: %s", exc)
+        engine.dispose()
+        logger.info("Shutting down %s", settings.app_name)
 
 
 def create_app() -> FastAPI:
@@ -52,8 +61,10 @@ def create_app() -> FastAPI:
         version="1.0.0",
         description=(
             "Production-style backend API and LangGraph AI receptionist (Alex) "
-            "for Grand Horizon Hotels & Resorts. Uses demonstration data seeded in SQLite."
+            "for Grand Horizon Hotels & Resorts."
         ),
+        docs_url="/docs" if not settings.is_production or settings.debug else None,
+        redoc_url="/redoc" if not settings.is_production or settings.debug else None,
         lifespan=lifespan,
     )
 
@@ -61,8 +72,8 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept"],
     )
 
     @app.middleware("http")

@@ -18,8 +18,10 @@ from sqlalchemy.orm import Session
 from app.agent.llm import build_chat_model, map_provider_exception
 from app.agent.prompts import build_system_prompt
 from app.agent.state import ReceptionistState
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.exceptions import AppError
+from app.core.formatting import format_inr, normalize_currency_for_speech
+from app.db.session import is_postgres_url, normalize_postgres_conninfo
 from app.services import hotel_service
 from app.tools.hotel_tools import build_hotel_tools
 
@@ -41,6 +43,7 @@ _DATE_CHANGE_HINT = re.compile(
 
 def _strip_markdown_for_speech(text: str) -> str:
     cleaned = re.sub(r"[*_`#]+", "", text)
+    cleaned = normalize_currency_for_speech(cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned)
     return cleaned.strip()
 
@@ -54,7 +57,8 @@ def _summarize_tool_result(tool_name: str, parsed: Any) -> str:
     if tool_name == "get_room_pricing" and isinstance(parsed, dict):
         if "quote" in parsed:
             q = parsed["quote"]
-            return f"{parsed.get('name')}: ${q.get('total_usd'):,.2f} total for {q.get('nights')} night(s)"
+            total_inr = q.get("total_inr", 0)
+            return f"{parsed.get('name')}: {format_inr(total_inr)} total for {q.get('nights')} night(s)"
         return f"Loaded rate schedule ({len(parsed.get('rates', []))} room types)"
     if tool_name == "get_room_details" and isinstance(parsed, dict):
         if "rooms" in parsed:
@@ -285,7 +289,7 @@ class ReceptionistAgentRunner:
                         f"{room.name} is sold out between {ci.isoformat()} and {co.isoformat()}. Please choose alternate dates or another suite."
                     )
 
-                total_usd = round(quote["total_cents"] / 100, 2)
+                total_inr = round(quote["total_cents"] / 100, 2)
                 pending_action = {
                     "action_type": "create_reservation_request",
                     "room_slug": room.slug,
@@ -298,14 +302,14 @@ class ReceptionistAgentRunner:
                     "guest_email": str(args["guest_email"]).strip(),
                     "guest_phone": str(args.get("guest_phone", "")).strip(),
                     "special_requests": str(args.get("special_requests", "")).strip(),
-                    "estimated_total_usd": total_usd,
+                    "estimated_total_inr": total_inr,
                 }
                 duration_ms = round((time.perf_counter() - t0) * 1000)
                 trace.append(
                     {
                         "tool_name": "check_room_availability (confirmation gate)",
                         "arguments": {"room_slug": room.slug, "check_in": ci.isoformat(), "check_out": co.isoformat(), "guests": guests},
-                        "result_summary": f"Verified {quote['available_units']} unit(s) — ${total_usd:,.2f} total awaiting guest confirmation",
+                        "result_summary": f"Verified {quote['available_units']} unit(s) — {format_inr(total_inr)} total awaiting guest confirmation",
                         "duration_ms": duration_ms,
                         "status": "ok",
                         "data": pending_action,
@@ -315,7 +319,7 @@ class ReceptionistAgentRunner:
                     f"Before I submit this reservation request, please confirm the details for {pending_action['guest_name']}: "
                     f"{room.name} for {guests} guest(s), checking in {ci.isoformat()} and checking out {co.isoformat()} "
                     f"({quote['nights']} night(s)). The estimated total including {round(quote['tax_rate'] * 100)}% tax is "
-                    f"${total_usd:,.2f}. Would you like me to go ahead and submit this request, or would you prefer to adjust the dates?"
+                    f"{format_inr(total_inr)}. Would you like me to go ahead and submit this request, or would you prefer to adjust the dates?"
                 )
                 # Satisfy OpenAI/Groq tool_call pairing contract so history stays valid for follow-up turns
                 for tc in tool_calls:
@@ -407,7 +411,7 @@ class ReceptionistAgentRunner:
                 reply = (
                     f"Thank you, {parsed['guest_name']}. Your reservation request for the {parsed['room_name']} "
                     f"from {parsed['check_in']} to {parsed['check_out']} has been submitted with confirmation code "
-                    f"{parsed['confirmation_code']}. The estimated total is ${parsed['total_usd']:,.2f}. "
+                    f"{parsed['confirmation_code']}. The estimated total is {format_inr(parsed['total_inr'])}. "
                     f"Our front desk will review and finalize it shortly; you can check its status anytime with that code."
                 )
             else:
@@ -595,3 +599,35 @@ def build_sqlite_checkpointer(db_path: str) -> SqliteSaver:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), check_same_thread=False)
     return SqliteSaver(conn)
+
+
+def create_checkpointer(settings: Settings) -> tuple[Any, Callable[[], None]]:
+    """Build the LangGraph checkpointer matching DATABASE_URL and return (saver, close_fn)."""
+    if is_postgres_url(settings.database_url):
+        from langgraph.checkpoint.postgres import PostgresSaver
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+
+        conninfo = normalize_postgres_conninfo(settings.database_url)
+        pool = ConnectionPool(
+            conninfo=conninfo,
+            min_size=1,
+            max_size=10,
+            kwargs={
+                "autocommit": True,
+                "prepare_threshold": 0,
+                "row_factory": dict_row,
+            },
+            open=True,
+        )
+        saver = PostgresSaver(pool)
+        saver.setup()
+        logger.info("Initialized LangGraph PostgresSaver checkpoint store.")
+        return saver, pool.close
+
+    path = Path(settings.langgraph_checkpoint_db)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), check_same_thread=False)
+    saver = SqliteSaver(conn)
+    logger.info("Initialized LangGraph SqliteSaver checkpoint store.")
+    return saver, conn.close

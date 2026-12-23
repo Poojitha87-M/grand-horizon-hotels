@@ -2,10 +2,28 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_JWT_SECRET = "dev-only-insecure-secret-change-in-env"
+PLACEHOLDER_JWT_SECRETS = {
+    "",
+    DEFAULT_JWT_SECRET,
+    "replace-with-a-long-random-secret-string",
+    "change-me",
+    "secret",
+}
+DEFAULT_DEMO_ADMIN_EMAIL = "admin@grandhorizon-demo.com"
+DEFAULT_DEMO_ADMIN_PASSWORD = "HorizonDesk2026!"
+PLACEHOLDER_ADMIN_PASSWORDS = {
+    "",
+    DEFAULT_DEMO_ADMIN_PASSWORD,
+    "change-me",
+    "password",
+    "admin",
+    "admin123",
+}
 
 
 class Settings(BaseSettings):
@@ -17,7 +35,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Grand Horizon Hotels & Resorts API"
     app_env: str = "development"
-    debug: bool = True
+    debug: bool | None = None
     log_level: str = "INFO"
     api_v1_prefix: str = "/api/v1"
 
@@ -29,12 +47,12 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # Auth / Security
-    jwt_secret_key: str = "dev-only-insecure-secret-change-in-env"
+    jwt_secret_key: str = DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 480
 
-    demo_admin_email: str = "admin@grandhorizon-demo.com"
-    demo_admin_password: str = "HorizonDesk2026!"
+    demo_admin_email: str = DEFAULT_DEMO_ADMIN_EMAIL
+    demo_admin_password: str = DEFAULT_DEMO_ADMIN_PASSWORD
     demo_admin_name: str = "Claire Bennett"
 
     # LLM Provider Configuration
@@ -65,12 +83,45 @@ class Settings(BaseSettings):
     hotel_email: str = "concierge@grandhorizon-demo.com"
     receptionist_name: str = "Alex"
     hotel_tax_rate: float = Field(default=0.14, ge=0.0, le=0.5)
-    currency: str = "USD"
+    currency: str = "INR"
     is_demo_data: bool = True
+
+    @model_validator(mode="after")
+    def _validate_production_security(self) -> "Settings":
+        is_prod = self.app_env.strip().lower() == "production"
+
+        if self.debug is None:
+            self.debug = not is_prod
+
+        if is_prod:
+            if self.debug:
+                raise ValueError("DEBUG must be false when APP_ENV=production.")
+            candidate = self.jwt_secret_key.strip()
+            if candidate in PLACEHOLDER_JWT_SECRETS or len(candidate) < 32:
+                raise ValueError(
+                    "JWT_SECRET_KEY must be replaced with a strong random secret "
+                    "(at least 32 characters) when APP_ENV=production."
+                )
+            if "*" in self.cors_origin_list:
+                raise ValueError(
+                    "CORS_ORIGINS must not contain '*' when credentials are enabled in production."
+                )
+            admin_password = self.demo_admin_password.strip()
+            if admin_password in PLACEHOLDER_ADMIN_PASSWORDS or len(admin_password) < 12:
+                raise ValueError(
+                    "DEMO_ADMIN_PASSWORD must be changed from the default demo password "
+                    "and be at least 12 characters long when APP_ENV=production."
+                )
+
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() == "production"
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def active_model_name(self) -> str:

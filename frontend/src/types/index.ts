@@ -37,7 +37,7 @@ export interface Room {
   floor_range: string;
   view_type: string;
   base_rate_cents: number;
-  base_rate_usd: number;
+  base_rate_inr: number;
   total_units: number;
   amenities: string[];
   image_url: string;
@@ -57,12 +57,12 @@ export interface AvailabilityRoom {
   available_units: number;
   total_units: number;
   avg_nightly_rate_cents: number;
-  avg_nightly_rate_usd: number;
+  avg_nightly_rate_inr: number;
   nights: number;
   subtotal_cents: number;
   taxes_cents: number;
   total_cents: number;
-  total_usd: number;
+  total_inr: number;
   available: boolean;
 }
 
@@ -124,7 +124,7 @@ export interface Reservation {
   subtotal_cents: number;
   taxes_cents: number;
   total_cents: number;
-  total_usd: number;
+  total_inr: number;
   special_requests: string;
   status: "pending_review" | "confirmed" | "declined" | "cancelled";
   source: string;
@@ -190,7 +190,7 @@ export interface PendingActionSummary {
   guest_email: string;
   guest_phone: string;
   special_requests: string;
-  estimated_total_usd: number;
+  estimated_total_inr: number;
 }
 
 export interface ChatResponse {

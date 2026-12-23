@@ -23,8 +23,12 @@ def test_check_room_availability_and_pricing(session_factory):
         {"room_type": "horizon-ocean-suite", "check_in": ci, "check_out": co}
     )
     pricing = json.loads(pricing_raw)
+    assert pricing["currency"] == "INR"
     assert pricing["quote"]["nights"] == 2
-    assert pricing["quote"]["total_usd"] > pricing["quote"]["subtotal_usd"]
+    assert pricing["quote"]["total_inr"] > pricing["quote"]["subtotal_inr"]
+    assert pricing["quote"]["formatted_total"].startswith("₹")
+    assert "$" not in pricing_raw
+    assert "USD" not in pricing_raw
 
 
 def test_get_room_details_facilities_and_restaurants(session_factory):

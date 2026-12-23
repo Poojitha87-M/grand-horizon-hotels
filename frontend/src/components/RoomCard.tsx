@@ -5,7 +5,7 @@ import { formatCurrency, pluralize } from "../lib/format";
 interface RoomCardProps {
   room: Room;
   availableUnits?: number;
-  stayTotalUsd?: number;
+  stayTotalInr?: number;
   nights?: number;
   onReserve: (room: Room) => void;
 }
@@ -13,7 +13,7 @@ interface RoomCardProps {
 export function RoomCard({
   room,
   availableUnits,
-  stayTotalUsd,
+  stayTotalInr,
   nights,
   onReserve,
 }: RoomCardProps) {
@@ -38,7 +38,7 @@ export function RoomCard({
           </div>
           <div className="shrink-0 text-right">
             <p className="font-mono text-[18px] font-medium text-ink tabular-nums">
-              {formatCurrency(room.base_rate_usd)}
+              {formatCurrency(room.base_rate_inr)}
             </p>
             <p className="text-[12px] text-ink-muted">per night</p>
           </div>
@@ -72,9 +72,9 @@ export function RoomCard({
             ) : (
               <p className="text-[12px] text-ink-muted">{room.bed_config}</p>
             )}
-            {stayTotalUsd !== undefined && nights !== undefined ? (
+            {stayTotalInr !== undefined && nights !== undefined ? (
               <p className="mt-1 font-mono text-[12px] text-ink-secondary tabular-nums">
-                {formatCurrency(stayTotalUsd)} total ({nights} {pluralize(nights, "night")} incl. tax)
+                {formatCurrency(stayTotalInr)} total ({nights} {pluralize(nights, "night")} incl. tax)
               </p>
             ) : null}
           </div>

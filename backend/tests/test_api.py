@@ -109,16 +109,35 @@ async def test_admin_auth_and_room_pricing_update(async_client):
     rooms = (await async_client.get("/api/v1/admin/rooms", headers=headers)).json()
     courtyard = next(r for r in rooms if r["slug"] == "courtyard-king-suite")
 
+    # Rejects below-minimum INR nightly rate (under ₹1,000)
+    too_low = await async_client.patch(
+        f"/api/v1/admin/rooms/{courtyard['id']}",
+        headers=headers,
+        json={"base_rate_cents": 50000},
+    )
+    assert too_low.status_code == 422
+
+    # Updates cleanly to ₹21,000/night (2100000 paise)
     upd = await async_client.patch(
         f"/api/v1/admin/rooms/{courtyard['id']}",
         headers=headers,
-        json={"base_rate_cents": 41000},
+        json={"base_rate_cents": 2100000},
     )
     assert upd.status_code == 200
-    assert upd.json()["base_rate_usd"] == 410.0
+    assert upd.json()["base_rate_inr"] == 21000.0
 
     public_room = (await async_client.get("/api/v1/rooms/courtyard-king-suite")).json()
-    assert public_room["base_rate_usd"] == 410.0
+    assert public_room["base_rate_inr"] == 21000.0
+
+    # Supports luxury penthouse rates above ₹1,00,000/night
+    penthouse = next(r for r in rooms if r["slug"] == "cliffside-penthouse")
+    upd_ph = await async_client.patch(
+        f"/api/v1/admin/rooms/{penthouse['id']}",
+        headers=headers,
+        json={"base_rate_cents": 13500000},
+    )
+    assert upd_ph.status_code == 200
+    assert upd_ph.json()["base_rate_inr"] == 135000.0
 
 
 async def test_service_and_escalation_admin_workflow(async_client):

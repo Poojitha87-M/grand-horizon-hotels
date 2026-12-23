@@ -8,19 +8,43 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 
 
+def normalize_sqlalchemy_database_url(database_url: str) -> str:
+    """Normalize hosted PostgreSQL URLs for SQLAlchemy 2.0 + psycopg3."""
+    url = database_url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
+def normalize_postgres_conninfo(database_url: str) -> str:
+    """Return a standard libpq PostgreSQL URI compatible with psycopg/PostgresSaver."""
+    url = database_url.strip()
+    for prefix in ("postgresql+psycopg://", "postgresql+psycopg2://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql://" + url[len(prefix) :]
+    return url
+
+
+def is_postgres_url(database_url: str) -> bool:
+    url = database_url.strip().lower()
+    return url.startswith(("postgres://", "postgresql://", "postgresql+"))
+
+
 def _ensure_sqlite_dir(database_url: str) -> None:
     if database_url.startswith("sqlite:///") and ":memory:" not in database_url:
         raw_path = database_url.replace("sqlite:///", "", 1)
         path = Path(raw_path)
         if not path.is_absolute():
-            # Resolve relative to backend dir
             backend_dir = Path(__file__).resolve().parents[2]
             path = backend_dir / path
         path.parent.mkdir(parents=True, exist_ok=True)
 
 
 def build_engine(database_url: str | None = None) -> Engine:
-    url = database_url or get_settings().database_url
+    raw_url = database_url or get_settings().database_url
+    url = normalize_sqlalchemy_database_url(raw_url)
     _ensure_sqlite_dir(url)
 
     connect_args = {}

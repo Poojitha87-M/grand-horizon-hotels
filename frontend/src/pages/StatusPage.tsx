@@ -109,7 +109,7 @@ export function StatusPage() {
             <div>
               <dt className="text-[12px] text-ink-muted">Estimated total (incl. tax)</dt>
               <dd className="mt-0.5 font-mono font-medium text-ink tabular-nums">
-                {formatCurrency(reservation.total_usd)}
+                {formatCurrency(reservation.total_inr)}
               </dd>
             </div>
             <div>

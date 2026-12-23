@@ -145,7 +145,7 @@ export function RoomsPage() {
                   key={room.id}
                   room={room}
                   availableUnits={quote?.available_units}
-                  stayTotalUsd={quote?.total_usd}
+                  stayTotalInr={quote?.total_inr}
                   nights={quote?.nights}
                   onReserve={(r) => {
                     setSelectedSlug(r.slug);

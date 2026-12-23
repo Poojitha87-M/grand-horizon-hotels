@@ -16,7 +16,7 @@ class RoomOut(BaseModel):
     floor_range: str
     view_type: str
     base_rate_cents: int
-    base_rate_usd: float
+    base_rate_inr: float
     total_units: int
     amenities: list[str]
     image_url: str
@@ -27,7 +27,7 @@ class RoomUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=150)
     short_summary: str | None = Field(default=None, min_length=4, max_length=280)
     description: str | None = Field(default=None, min_length=10)
-    base_rate_cents: int | None = Field(default=None, ge=5000, le=5000000)
+    base_rate_cents: int | None = Field(default=None, ge=100000, le=50000000)
     total_units: int | None = Field(default=None, ge=0, le=100)
     max_guests: int | None = Field(default=None, ge=1, le=12)
     is_active: bool | None = None
@@ -37,7 +37,7 @@ class RoomUpdate(BaseModel):
 class RoomBlockUpsert(BaseModel):
     date: date
     blocked_units: int = Field(ge=0, le=50)
-    override_rate_cents: int | None = Field(default=None, ge=5000, le=5000000)
+    override_rate_cents: int | None = Field(default=None, ge=100000, le=50000000)
     note: str = Field(default="", max_length=255)
 
 
@@ -64,12 +64,12 @@ class AvailabilityRoomResult(BaseModel):
     available_units: int
     total_units: int
     avg_nightly_rate_cents: int
-    avg_nightly_rate_usd: float
+    avg_nightly_rate_inr: float
     nights: int
     subtotal_cents: int
     taxes_cents: int
     total_cents: int
-    total_usd: float
+    total_inr: float
     available: bool
 
 

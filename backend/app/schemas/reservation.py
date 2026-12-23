@@ -47,7 +47,7 @@ class ReservationOut(BaseModel):
     subtotal_cents: int
     taxes_cents: int
     total_cents: int
-    total_usd: float
+    total_inr: float
     special_requests: str
     status: str
     source: str

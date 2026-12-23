@@ -2,7 +2,16 @@
 
 A production-style, recruiter-ready AI Hotel & Resort Voice Receptionist application featuring **Alex**, a LangGraph-powered front-desk concierge integrated with a FastAPI backend, SQLite database (PostgreSQL/Supabase-ready), genuine browser voice input/output (Web Speech STT/TTS + live `AudioContext` microphone level meter), and a JWT-protected Staff Admin Dashboard.
 
-> **Demonstration Data Notice:** All rooms, rates, dining venues, guest reservations, service tickets, and staff accounts are realistic **seeded demonstration data** stored locally in SQLite for engineering evaluation.
+> **Demonstration Data Notice:** All rooms, rates (in **Indian Rupees — INR `₹`**), tax settings (`14%` demo occupancy tax), dining venues, guest reservations, service tickets, and staff accounts are realistic **seeded demonstration data** for engineering evaluation — not live hotel inventory, real guest PII, or actual payment/billing records.
+
+### Currency & Sample Demo Pricing (INR `₹`)
+- All prices across the database (stored as integer paise), APIs (`*_inr` fields, `currency: "INR"`), frontend (`Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })`), and Alex's text/spoken responses use **Indian Rupees (`₹`)** with the Indian numbering system:
+  - Courtyard King Suite: `₹18,500` / night
+  - Horizon Ocean Suite: `₹28,000` / night
+  - Garden Terrace Villa: `₹42,000` / night (sample seasonal override: `₹48,000`)
+  - Cliffside Penthouse Residence: `₹1,25,000` / night
+- Demonstration occupancy tax: **`14%`** (`HOTEL_TAX_RATE=0.14`).
+- Spoken voice responses normalize `₹` amounts into `"rupees"` for reliable browser TTS pronunciation.
 
 ---
 
@@ -79,7 +88,7 @@ A single linear prompt-and-response call is fragile for real hotel workflows bec
 - Manage **rooms, base nightly rates, total inventory**, and **date-specific availability blocks / seasonal rate overrides** (changes propagate immediately to public pages and Alex's quotes).
 - Triage **guest-service requests** and **human escalations**.
 - Update **hotel facility hours and locations**.
-- Demo credentials (**LOCAL DEMO ONLY** — not intended for production; override via environment variables before deploying):
+- Demo credentials (**LOCAL DEVELOPMENT ONLY** — rejected by startup validation when `APP_ENV=production`; override via environment variables before deploying):
   - **Email:** `admin@grandhorizon-demo.com`
   - **Password:** `HorizonDesk2026!`
 
@@ -164,12 +173,14 @@ cd backend
 uv run pytest -v
 ```
 
-The test suite verifies **20 automated tests**:
-- **5 tool tests** (`test_tools.py`): availability, pricing quotes, room details, facilities, dining, reservation creation/lookup, service tickets, human escalations, past-date rejection.
-- **5 API tests** (`test_api.py`): health/catalog, reservation lifecycle + admin confirmation, JWT auth enforcement + live pricing update propagation, service/escalation workflow, honest `503` when LLM key is unconfigured.
+The test suite verifies **30 automated tests**:
+- **5 INR formatting & migration tests** (`test_inr_pricing.py`): Indian numbering format (`₹6,500`, `₹12,000`, `₹1,25,000`), speech normalization to `"rupees"`, INR system prompt check, seed pricing/tax math, and idempotent legacy USD → INR migration preserving custom rates.
+- **5 tool tests** (`test_tools.py`): availability, INR pricing quotes, room details, facilities, dining, reservation creation/lookup, service tickets, human escalations, past-date rejection.
+- **5 API tests** (`test_api.py`): health/catalog, reservation lifecycle + admin confirmation, JWT auth enforcement + INR min/luxury pricing bounds (`₹1,000`–`₹5,00,000`), service/escalation workflow, honest `503` when LLM key is unconfigured.
+- **5 deployment & security tests** (`test_deployment.py`): PostgreSQL URL normalization, production validation (`DEBUG`, `JWT_SECRET_KEY`, `CORS_ORIGINS`, `DEMO_ADMIN_PASSWORD`), `503` health check on DB failure, SQLite checkpointer lifecycle, and `PostgresSaver` configuration.
 - **10 LangGraph scenario tests** (`test_agent_scenarios.py`):
   1. Guest asks about available rooms
-  2. Guest asks for room pricing
+  2. Guest asks for room pricing (INR + spoken `"rupees"`)
   3. Guest requests a reservation (confirmation gate → DB commit on `"Yes"`)
   4. Guest changes check-in date (clears stale pending booking, re-checks updated dates)
   5. Guest asks about restaurant timings
@@ -181,7 +192,41 @@ The test suite verifies **20 automated tests**:
 
 ---
 
-## Production Verification Notes
+## Deployment (Render Backend + PostgreSQL + Vercel Frontend)
 
-- Verified locally: backend SQLAlchemy schema & idempotent demo seeding, 20/20 `pytest` tests passing, TypeScript + Vite production build, and live UI smoke checks across guest and admin views.
-- Live Groq API calls require adding a valid `GROQ_API_KEY` in `backend/.env`.
+### Deployment Order
+1. **Provision Managed PostgreSQL** (Render Postgres, Supabase, or Neon with SSL) and copy its connection URI.
+2. **Deploy Backend on Render** using either the included [`render.yaml`](render.yaml) Blueprint or manual Web Service setup:
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install uv && uv sync --frozen --no-dev`
+   - **Start Command:** `uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/v1/health`
+   - On startup, SQLAlchemy creates tables, seeds demonstration data if empty, and initializes `LangGraph PostgresSaver` (`prepare_threshold=0`, `autocommit=True`).
+   - Verify `GET https://<your-backend>.onrender.com/api/v1/health` returns HTTP `200` with `"database": "connected"` and `"provider_configured": true`.
+3. **Deploy Frontend on Vercel:**
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+   - SPA routing is handled by [`frontend/vercel.json`](frontend/vercel.json).
+   - Set `VITE_API_BASE_URL` to `https://<your-backend>.onrender.com/api/v1` (trailing slashes are stripped automatically; must include `/api/v1`).
+4. **Update Backend CORS:** Set `CORS_ORIGINS` on Render to your exact deployed Vercel URL (no `*`, no spaces around wildcards), then redeploy/restart the Render service.
+
+### Environment Variables (Names Only)
+
+**Render (Backend):**
+- Required in production: `APP_ENV` (`production`), `DEBUG` (`false`), `DATABASE_URL` (PostgreSQL URI), `JWT_SECRET_KEY` (strong random secret, ≥ 32 chars), `CORS_ORIGINS` (exact Vercel origin), `DEMO_ADMIN_PASSWORD` (non-default, ≥ 12 chars), `LLM_PROVIDER`, and matching LLM key (`GROQ_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, or `ANTHROPIC_API_KEY`).
+- Optional / defaults: `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_NAME`, `CURRENCY` (`INR`), `HOTEL_TAX_RATE` (`0.14`), `IS_DEMO_DATA` (`true`), `GROQ_MODEL`, `LOG_LEVEL` (`INFO`).
+- Local SQLite only (ignored on PostgreSQL): `LANGGRAPH_CHECKPOINT_DB`.
+
+**Vercel (Frontend):**
+- `VITE_API_BASE_URL` (e.g. `https://<your-backend>.onrender.com/api/v1`).
+
+> **Security Note:** Never commit `.env` files. When `APP_ENV=production`, the backend refuses to start if `DEBUG=true`, `JWT_SECRET_KEY` is weak/default, `CORS_ORIGINS` contains `*`, or `DEMO_ADMIN_PASSWORD` is left at the local demo default or shorter than 12 characters.
+
+---
+
+## Verification Notes
+
+- Verified locally: INR SQLite migration (idempotent), 30/30 `pytest` tests passing, TypeScript + Vite production build, and live Alex pricing quotes in INR/rupees.
+- Before final production cutover, smoke-test startup and a multi-turn Alex conversation against your live managed PostgreSQL database.

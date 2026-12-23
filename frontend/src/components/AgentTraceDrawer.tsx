@@ -32,7 +32,7 @@ export function AgentTraceDrawer({
           <div>
             <p className="font-serif text-[22px] leading-tight text-ink">Agent trace</p>
             <p className="text-[12px] text-ink-muted">
-              Live LangGraph routing and SQLite tool calls
+              Live LangGraph routing and database tool calls
             </p>
           </div>
           <button

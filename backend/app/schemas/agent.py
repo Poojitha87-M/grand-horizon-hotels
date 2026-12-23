@@ -25,7 +25,7 @@ class PendingActionSummary(BaseModel):
     guest_email: str
     guest_phone: str = ""
     special_requests: str = ""
-    estimated_total_usd: float
+    estimated_total_inr: float
 
 
 class ChatRequest(BaseModel):

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { X, CheckCircle2 } from "lucide-react";
 import { api, ApiClientError } from "../lib/api";
 import { addDaysIso, formatCurrency } from "../lib/format";
@@ -25,7 +25,8 @@ export function ReservationModal({
   onClose,
   onCreated,
 }: ReservationModalProps) {
-  const [roomSlug, setRoomSlug] = useState(initialRoomSlug || rooms[0]?.slug || "horizon-ocean-suite");
+  const defaultRoomSlug = rooms[0]?.slug || "horizon-ocean-suite";
+  const [roomSlug, setRoomSlug] = useState(initialRoomSlug || defaultRoomSlug);
   const [checkIn, setCheckIn] = useState(initialCheckIn || addDaysIso(3));
   const [checkOut, setCheckOut] = useState(initialCheckOut || addDaysIso(5));
   const [numGuests, setNumGuests] = useState(initialGuests);
@@ -36,6 +37,16 @@ export function ReservationModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Reservation | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setRoomSlug(initialRoomSlug || defaultRoomSlug);
+    setCheckIn(initialCheckIn || addDaysIso(3));
+    setCheckOut(initialCheckOut || addDaysIso(5));
+    setNumGuests(initialGuests);
+    setError(null);
+    setCreated(null);
+  }, [open, initialRoomSlug, initialCheckIn, initialCheckOut, initialGuests, defaultRoomSlug]);
 
   if (!open) return null;
 
@@ -117,7 +128,7 @@ export function ReservationModal({
                   {created.room_name} from {created.check_in} to {created.check_out} ({created.nights}{" "}
                   nights) — estimated total{" "}
                   <span className="font-mono font-medium tabular-nums">
-                    {formatCurrency(created.total_usd)}
+                    {formatCurrency(created.total_inr)}
                   </span>{" "}
                   including taxes.
                 </p>
@@ -148,7 +159,7 @@ export function ReservationModal({
               >
                 {rooms.map((r) => (
                   <option key={r.slug} value={r.slug}>
-                    {r.name} — {formatCurrency(r.base_rate_usd)}/night (max {r.max_guests})
+                    {r.name} — {formatCurrency(r.base_rate_inr)}/night (max {r.max_guests})
                   </option>
                 ))}
               </select>

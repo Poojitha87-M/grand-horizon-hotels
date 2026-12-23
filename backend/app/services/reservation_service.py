@@ -38,7 +38,7 @@ def serialize_reservation(r: Reservation) -> ReservationOut:
         subtotal_cents=r.subtotal_cents,
         taxes_cents=r.taxes_cents,
         total_cents=r.total_cents,
-        total_usd=round(r.total_cents / 100, 2),
+        total_inr=round(r.total_cents / 100, 2),
         special_requests=r.special_requests,
         status=r.status,
         source=r.source,
