@@ -215,3 +215,33 @@ async def test_chat_reports_missing_provider_key_honestly(async_client):
     )
     assert chat.status_code == 503
     assert chat.json()["error"]["code"] == "provider_not_configured"
+
+
+def test_sync_demo_admin_on_startup_updates_hash_only_when_enabled(session_factory, monkeypatch):
+    from app.core.security import verify_password
+    from app.db.models import AdminUser
+    from app.db.seed import seed_database
+
+    settings = get_settings()
+    admin_email = settings.demo_admin_email.strip().lower()
+    original_pw = settings.demo_admin_password
+    new_pw = "RotatedAdminPass#2026!"
+
+    # Default (sync disabled): existing password hash is preserved
+    monkeypatch.setattr(settings, "demo_admin_password", new_pw)
+    monkeypatch.setattr(settings, "sync_demo_admin_on_startup", False)
+    db = session_factory()
+    try:
+        seed_database(db)
+        admin = db.query(AdminUser).filter(AdminUser.email == admin_email).one()
+        assert verify_password(original_pw, admin.hashed_password)
+        assert not verify_password(new_pw, admin.hashed_password)
+
+        # Opt-in sync enabled: updates hash cleanly to configured password
+        monkeypatch.setattr(settings, "sync_demo_admin_on_startup", True)
+        seed_database(db)
+        db.refresh(admin)
+        assert verify_password(new_pw, admin.hashed_password)
+        assert not verify_password(original_pw, admin.hashed_password)
+    finally:
+        db.close()

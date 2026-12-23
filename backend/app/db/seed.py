@@ -6,7 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 from app.db.models import (
     AdminUser,
     EscalationTicket,
@@ -126,6 +126,17 @@ def seed_database(db: Session) -> None:
     elif existing_admin.email != admin_email:
         existing_admin.email = admin_email
         logger.info("Normalized admin account email: %s", admin_email)
+
+    if existing_admin and settings.sync_demo_admin_on_startup:
+        changed = False
+        if not verify_password(settings.demo_admin_password, existing_admin.hashed_password):
+            existing_admin.hashed_password = hash_password(settings.demo_admin_password)
+            changed = True
+        if not existing_admin.is_active:
+            existing_admin.is_active = True
+            changed = True
+        if changed:
+            logger.info("Synchronized admin account credentials from environment: %s", admin_email)
 
     # 2. Seed rooms
     room_specs = [

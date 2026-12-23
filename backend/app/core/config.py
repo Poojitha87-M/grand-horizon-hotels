@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     demo_admin_email: str = DEFAULT_DEMO_ADMIN_EMAIL
     demo_admin_password: str = DEFAULT_DEMO_ADMIN_PASSWORD
     demo_admin_name: str = "Claire Bennett"
+    sync_demo_admin_on_startup: bool = False
 
     # LLM Provider Configuration
     llm_provider: Literal["groq", "openai", "google", "anthropic", "ollama"] = "groq"
