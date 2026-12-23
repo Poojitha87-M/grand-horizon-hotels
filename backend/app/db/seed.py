@@ -2,6 +2,7 @@ import json
 import logging
 from datetime import date, timedelta
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -106,18 +107,25 @@ def seed_database(db: Session) -> None:
     """Idempotently populate demonstration data for Grand Horizon Hotels & Resorts."""
     settings = get_settings()
 
-    # 1. Seed demo admin account
-    if not db.query(AdminUser).filter(AdminUser.email == settings.demo_admin_email).first():
+    # 1. Seed demo admin account (normalize email to match /auth/login lookup)
+    admin_email = settings.demo_admin_email.strip().lower()
+    existing_admin = (
+        db.query(AdminUser).filter(func.lower(AdminUser.email) == admin_email).first()
+    )
+    if not existing_admin:
         db.add(
             AdminUser(
-                email=settings.demo_admin_email,
+                email=admin_email,
                 full_name=settings.demo_admin_name,
                 hashed_password=hash_password(settings.demo_admin_password),
                 role="front_desk_manager",
                 is_active=True,
             )
         )
-        logger.info("Seeded demo admin account: %s", settings.demo_admin_email)
+        logger.info("Seeded demo admin account: %s", admin_email)
+    elif existing_admin.email != admin_email:
+        existing_admin.email = admin_email
+        logger.info("Normalized admin account email: %s", admin_email)
 
     # 2. Seed rooms
     room_specs = [

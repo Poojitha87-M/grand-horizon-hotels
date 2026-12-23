@@ -101,6 +101,22 @@ async def test_admin_auth_and_room_pricing_update(async_client):
     unauth = await async_client.get("/api/v1/admin/overview")
     assert unauth.status_code == 401
 
+    settings = get_settings()
+    bad_login = await async_client.post(
+        "/api/v1/auth/login",
+        json={"email": settings.demo_admin_email, "password": "WrongPassword123!"},
+    )
+    assert bad_login.status_code == 401
+    assert bad_login.json()["error"]["code"] == "invalid_credentials"
+
+    # Mixed-case / whitespace email should still match normalized admin account
+    mixed_login = await async_client.post(
+        "/api/v1/auth/login",
+        json={"email": f"  {settings.demo_admin_email.upper()}  ", "password": settings.demo_admin_password},
+    )
+    assert mixed_login.status_code == 200
+    assert mixed_login.json()["admin"]["email"] == settings.demo_admin_email.strip().lower()
+
     headers = await _admin_headers(async_client)
     overview = await async_client.get("/api/v1/admin/overview", headers=headers)
     assert overview.status_code == 200

@@ -7,7 +7,8 @@ interface AdminLoginPageProps {
 }
 
 export function AdminLoginPage({ onLogin }: AdminLoginPageProps) {
-  const [email, setEmail] = useState("admin@grandhorizon-demo.com");
+  const isDev = import.meta.env.DEV;
+  const [email, setEmail] = useState(isDev ? "admin@grandhorizon-demo.com" : "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -40,12 +41,19 @@ export function AdminLoginPage({ onLogin }: AdminLoginPageProps) {
           and human escalations.
         </p>
 
-        <div className="mt-5 rounded-[8px] border border-brass/30 bg-brass-soft/60 px-3.5 py-2.5 text-[12px] text-ink-secondary">
-          <p className="font-medium text-brass-dark">Demo staff credentials</p>
-          <p className="mt-1 font-mono text-[12px]">
-            admin@grandhorizon-demo.com / HorizonDesk2026!
-          </p>
-        </div>
+        {isDev ? (
+          <div className="mt-5 rounded-[8px] border border-brass/30 bg-brass-soft/60 px-3.5 py-2.5 text-[12px] text-ink-secondary">
+            <p className="font-medium text-brass-dark">Local demo staff credentials</p>
+            <p className="mt-1 font-mono text-[12px]">
+              admin@grandhorizon-demo.com / HorizonDesk2026!
+            </p>
+          </div>
+        ) : (
+          <div className="mt-5 rounded-[8px] border border-hairline bg-cream px-3.5 py-2.5 text-[12px] text-ink-secondary">
+            Authorized staff only. Sign in with the administrator email and password configured
+            for this deployment.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error ? (
@@ -59,6 +67,8 @@ export function AdminLoginPage({ onLogin }: AdminLoginPageProps) {
             <input
               type="email"
               required
+              autoComplete="username"
+              placeholder="name@grandhorizon.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1.5 h-10 w-full rounded-[8px] border border-hairline-strong bg-cream px-3 text-[14px] text-ink"
